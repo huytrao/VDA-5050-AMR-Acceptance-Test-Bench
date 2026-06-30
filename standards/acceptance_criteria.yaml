@@ -1,0 +1,67 @@
+# Machine-readable acceptance rules consumed by cloud/gate_evaluator.
+# Every rule_id must trace to exactly one test_case in vda5050_test_coverage.md.
+
+rules:
+  - rule_id: VDA-ORD-001
+    test_case: T01_order_schema_validity
+    description: Order message accepted and schema-valid
+    check: order_schema_valid
+    severity: blocking
+
+  - rule_id: VDA-STA-001
+    test_case: T02_state_message_validity
+    description: State message includes all VDA 5050 3.0.0 required fields
+    check: state_schema_valid
+    severity: blocking
+
+  - rule_id: VDA-CON-001
+    test_case: T03_connection_loss_recovery
+    description: Connection message is schema-valid during outage and recovery
+    check: connection_schema_valid
+    severity: blocking
+
+  - rule_id: OPS-003
+    test_case: T03_connection_loss_recovery
+    description: MQTT reconnect time after outage
+    check: reconnect_time_seconds
+    threshold: 10
+    comparator: "<="
+    severity: blocking
+
+  - rule_id: VDA-FAC-001
+    test_case: T04_factsheet_available
+    description: Factsheet published with required capability fields
+    check: factsheet_available
+    severity: blocking
+
+  - rule_id: MSN-005
+    test_case: T05_normal_mission_acceptance
+    description: Robot completes route A -> B -> C with no errors
+    check: mission_completed
+    severity: blocking
+
+  - rule_id: SAF-001
+    test_case: T06_blocked_path_handling
+    description: Collision count during blocked-path scenario
+    check: collision_count
+    threshold: 0
+    comparator: "<="
+    severity: blocking
+
+  - rule_id: VDA-ORD-002
+    test_case: T07_stale_order_rejection
+    description: Stale orderUpdateId is rejected, not applied
+    check: stale_order_rejected
+    severity: blocking
+
+  - rule_id: GATE-001
+    test_case: T08_bad_release_detection
+    description: Any blocking rule failure produces a FAIL gate decision
+    check: all_blocking_rules_passed
+    severity: blocking
+
+  - rule_id: GATE-002
+    test_case: T09_rollback_validation
+    description: Suite passes when re-run against the recommended rollback target
+    check: rollback_target_passes_suite
+    severity: blocking
