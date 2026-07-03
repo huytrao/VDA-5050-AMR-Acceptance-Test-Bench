@@ -1,0 +1,21 @@
+[project]
+name = "cloud"
+version = "0.0.1"
+description = "Telemetry ingestor, report generator, gate evaluator (see specs/vda5050-spec.md)."
+requires-python = ">=3.11"
+dependencies = [
+    "google-cloud-pubsub>=2.0",
+    "google-cloud-bigquery>=3.0",
+    "pyyaml>=6.0",
+    "jinja2>=3.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["telemetry_ingestor*", "report_generator*", "gate_evaluator*"]

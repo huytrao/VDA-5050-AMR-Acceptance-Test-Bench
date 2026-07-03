@@ -1,0 +1,20 @@
+[project]
+name = "test-controller"
+version = "0.0.1"
+description = "VDA 5050 order sender + scenario runner (see specs/vda5050-spec.md)."
+requires-python = ">=3.11"
+dependencies = [
+    "paho-mqtt>=2.0",
+    "pyyaml>=6.0",
+    "jsonschema>=4.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["order_sender*", "scenario_runner*"]
