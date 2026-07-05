@@ -9,5 +9,23 @@ services:
     volumes:
       - ./docker/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
 
-  # Additional services (ROS 2/Gazebo simulation, cloud connectors) are added here incrementally
-  # as those components are implemented -- see ADR-0011 and planning/backlog.md.
+  # robot_adapter is versioned per ADR-0008 (SoftwareVersion == image tag); override
+  # ROBOT_ADAPTER_VERSION to build/run a specific released tag instead of the default dev build.
+  # No console_script entry point is registered yet (see the Dockerfile) - this service builds and
+  # gives you a shell, it does not yet run a real node end to end (VDA-002/VDA-005 land that).
+  robot_adapter:
+    build:
+      context: .
+      dockerfile: ros2_ws/src/robot_adapter/Dockerfile
+      args:
+        ROS_DISTRO: humble
+    image: vda5050-robot-adapter:${ROBOT_ADAPTER_VERSION:-dev}
+    container_name: vda5050-robot-adapter
+    environment:
+      - MQTT_BROKER_HOST=mosquitto
+      - MQTT_BROKER_PORT=1883
+    depends_on:
+      - mosquitto
+
+  # Additional services (Gazebo simulation, cloud connectors) are added here incrementally as
+  # those components are implemented -- see ADR-0011 and planning/backlog.md.
