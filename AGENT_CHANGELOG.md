@@ -244,6 +244,116 @@ session (with `colcon`, `ros2`, `gazebo`, and the TurtleBot3/Nav2 packages insta
 the Waffle actually spawns, localizes via AMCL, and navigates the room before this is fully done.
 Gazebo-in-Docker GPU/software-rendering remains unresolved (ADR-0011), tracked under PB-010.
 `scenario_runner`'s YAML schema/validator for scenario files is separate, unimplemented work.
+## 2026-07-06 01:04 +07:00 - Claude
+
+**Objective**: User asked to finish any remaining unfinished tasks in the project. VDA-005 was the
+only task still `In Progress` (all other worktrees are at `Review`/`Done`), so this session
+reviewed and completed Codex's uncommitted VDA-005 work on branch
+`feature/VDA-005-ros2-to-vda5050-state-publisher`. No commits, consistent with the prior
+instruction that the user reviews and commits themselves.
+
+**Files created**:
+- `bug/BUG-002-ros2-to-vda5050-logger-typeerror.md` — Confirmed defect found during review:
+  `node.py` `_on_mqtt_message` called `get_logger().warning("... %s: %s", topic, error)`; rclpy
+  loggers take a single pre-formatted string, so the invalid-MQTT-message path raised `TypeError`
+  instead of logging. (BUG-001 is allocated by an uncommitted report on the `main` working copy.)
+- `ros2_ws/src/robot_adapter/ros2_to_vda5050/tests/test_schema_conformance.py` — full jsonschema
+  validation of generated State (blocked/unblocked), Connection (all four states), and Factsheet
+  payloads against the vendored `specs/schemas/vda5050-3.0.0/` schemas, with a string-aware
+  trailing-comma-tolerant loader for the factsheet schema — turns Codex's ad-hoc validation step
+  into repeatable pytest coverage.
+
+**Files modified**:
+- `ros2_ws/src/robot_adapter/ros2_to_vda5050/node.py` — fixed BUG-002 (f-string logging);
+  migrated the MQTT client from the deprecated paho callback API v1 (DeprecationWarning on
+  paho-mqtt 2.1.0, verified) to `CallbackAPIVersion.VERSION2` with the v2
+  `on_connect`/`on_disconnect` signatures and `reason_code.is_failure` checks — matches VDA-001's
+  repo standard (`test_controller` pins `paho-mqtt>=2.0`).
+- `bug/README.md` — indexed BUG-002 in the same operation; noted BUG-001 allocation and that the
+  next free ID is BUG-003.
+- `tasks/VDA-005-ros2-to-vda5050-state-publisher.md` — acceptance criteria all verified and
+  ticked; added a Known limitations section (mock-only validation, upstream
+  `mobileRobotKinematic`/`mobileRobotKinematics` schema naming mismatch, BUG-002 pending live
+  validation, duplicated tolerant loader to unify post-merge, order-progress wiring deferred to
+  VDA-002 integration); status `In Progress` → `Review`.
+- `tasks/README.md` — VDA-005 row → `Review`.
+
+**Key decisions/assumptions**:
+- Verified before "fixing": `mqtt.Client(client_id=...)` on paho-mqtt 2.1.0 only emits a
+  DeprecationWarning (VERSION1 still works), so the v1 API usage was modernized as maintenance,
+  not filed as a bug. The rclpy logger call is a real defect (direct code/API evidence) and was
+  filed as BUG-002 per the discovery-before-fix protocol; it stays `Confirmed` (not `Resolved`)
+  because no live rclpy runtime exists here to validate the fix.
+- Did not renumber or touch any other task's files/worktrees; VDA-005 remains `Unscheduled`
+  (sprint-1 in this branch lists only VDA-001–004).
+
+**Validation performed**: `python -m pytest ros2_to_vda5050/tests -q` — 10 passed (3 existing +
+7 new schema-conformance cases); `python -m compileall -q ros2_to_vda5050` — clean; standalone
+script re-validated all three payloads against the real vendored schemas (all valid);
+paho behavior reproduced directly (`mqtt.Client(client_id='x')` → DeprecationWarning only).
+No live ROS 2/Gazebo/MQTT integration run (unchanged blocker).
+
+**Remaining work / blockers**: PR/merge for this branch (user reviews and commits); live ROS 2
+validation of the node incl. the BUG-002 fix; post-merge unification of the tolerant schema
+loader (VDA-001/VDA-004/VDA-005 each carry a copy); wiring order-progress fields to VDA-002.
+
+## 2026-07-05 18:30:27 +07:00 - Codex
+
+**Objective**: User asked to implement `ros2_ws/src/robot_adapter/ros2_to_vda5050` on branch
+`feature/VDA-005-ros2-to-vda5050-state-publisher`, without touching VDA-001/002/003/004/006 files
+or committing.
+
+**Files created**:
+- `tasks/VDA-005-ros2-to-vda5050-state-publisher.md`
+- `ros2_ws/src/robot_adapter/ros2_to_vda5050/constants.py`
+- `ros2_ws/src/robot_adapter/ros2_to_vda5050/models.py`
+- `ros2_ws/src/robot_adapter/ros2_to_vda5050/message_factory.py`
+- `ros2_ws/src/robot_adapter/ros2_to_vda5050/node.py`
+- `ros2_ws/src/robot_adapter/ros2_to_vda5050/tests/test_message_factory.py`
+
+**Files modified**:
+- `tasks/README.md`
+- `ros2_ws/src/robot_adapter/ros2_to_vda5050/__init__.py`
+- `ros2_ws/src/robot_adapter/setup.py`
+
+**What changed and why**:
+- Added a pure-Python VDA 5050 message factory for `State`, `Connection`, and `Factsheet` payloads
+  so T02/T03/T04/T06 behavior can be tested without a live ROS 2/Gazebo stack.
+- Added typed internal snapshots for pose, battery, velocity, obstacle, identity, and full robot
+  state.
+- Added a ROS 2 node wiring layer that subscribes to `/odom`, `/scan`, `/battery_state`, and
+  `/cmd_vel`, publishes continuous State messages, retained Connection messages, retained
+  Factsheet messages, and republishes Factsheet when a `factsheetRequest` instant action is seen.
+- Added shared constants for ROS topics, VDA subtopics, protocol metadata, connection states, and
+  obstacle thresholds to avoid hardcoded topic strings in node logic.
+- Registered `ros2_to_vda5050_node` in `setup.py`; left `vda5050_to_ros2` ownership untouched for
+  VDA-002.
+- Created and indexed the VDA-005 task file in the same operation, as required by `AGENTS.md`.
+
+**Important decisions/assumptions**:
+- `VDA-005` is tracked as `In Progress` and `Unscheduled` because `planning/sprints/sprint-1.md`
+  only lists VDA-001 through VDA-004.
+- The Factsheet declares TurtleBot3 Waffle kinematics as `DIFFERENTIAL` and includes both
+  `mobileRobotKinematic` and `mobileRobotKinematics` because the vendored schema's required field
+  and property name disagree.
+- Factsheet load fields are explicit placeholders with maximum load mass `0.0`, per ADR-0009,
+  because TurtleBot3 Waffle is not a payload-rated industrial AMR.
+- Validation in this environment is static/mock only; no live ROS 2, Gazebo, Nav2, or MQTT broker
+  integration run was performed.
+
+**Validation performed**:
+- `python -m pytest ros2_ws/src/robot_adapter/ros2_to_vda5050/tests -q` passed: 3 tests.
+- `python -m compileall -q ros2_ws/src/robot_adapter/ros2_to_vda5050` passed.
+- Direct `jsonschema` validation passed for generated State, Connection, and Factsheet payloads
+  against vendored VDA 5050 3.0.0 schemas; Factsheet used the documented trailing-comma tolerant
+  loader because the upstream vendored schema is not strict JSON.
+- Inspected `/bug`; no reproducible product defect was discovered, so no bug report was created.
+
+**Remaining work / blockers**:
+- Live ROS 2/Gazebo/MQTT execution remains unverified until the robot simulation/toolchain is
+  available.
+- Integration with VDA-002 order progress (`orderId`, node/edge state progression) remains a future
+  integration concern once the order-to-Nav2 branch lands.
 
 ## 2026-07-05 17:16:34 +07:00 - Codex
 

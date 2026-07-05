@@ -10,6 +10,7 @@ added to the table below in the same operation (see `AGENTS.md` → Task index u
 | VDA-001 | order_sender publishes a valid Order over MQTT | Done | sprint-1 | Backlog item PB-001 |
 | VDA-002 | robot_adapter Order to Nav2 goal bridge | Done | sprint-1 | PB-002; MQTT Order/InstantActions subscriptions, stale update rejection, mocked Nav2 tests |
 | VDA-003 | Minimal Gazebo warehouse world (waypoints A/B/C) | Review | sprint-1 | World/map/launch assets done and statically validated; live Gazebo run still needed (see task file) |
+| VDA-005 | ROS 2 to VDA 5050 state publisher | Review | Unscheduled | Backlog PB-002; reverse adapter path for T02/T03/T04/T06 |
 
 See `planning/sprints/sprint-1.md` for the remaining planned first tasks — create each task file
 when it is actually picked up.

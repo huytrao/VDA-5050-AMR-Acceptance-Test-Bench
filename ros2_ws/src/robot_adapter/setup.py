@@ -20,7 +20,7 @@ setup(
     entry_points={
         'console_scripts': [
             'vda5050_to_ros2_node = vda5050_to_ros2.node:main',
-            # 'ros2_to_vda5050_node = ros2_to_vda5050.node:main',
+            'ros2_to_vda5050_node = ros2_to_vda5050.node:main',
         ],
     },
 )
