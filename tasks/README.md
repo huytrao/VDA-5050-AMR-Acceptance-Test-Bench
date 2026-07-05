@@ -15,6 +15,7 @@ added to the table below in the same operation (see `AGENTS.md` → Task index u
 | VDA-010 | T04/T07 conformance validators (factsheet + stale order) | Review | sprint-1 | Backlog item PB-004; branch `feature/VDA-010-factsheet-stale-order-conformance`; T02 deferred to a follow-up task |
 | VDA-011 | Mission-tier judgment logic (T03, T05, T06) | Review | sprint-1 | Backlog item PB-005; branch `feature/VDA-011-mission-runner`; defines the `BLOCKED_PATH_ERROR_TYPE` convention VDA-005 must adopt |
 | VDA-006 | gate evaluator (PASS/FAIL decision + rollback advice) | Review | sprint-1 | Backlog item PB-007; branch `feature/VDA-006-gate-evaluator` |
+| VDA-007 | telemetry ingestor (MQTT → Pub/Sub → BigQuery/Storage) | Review | sprint-1 | Backlog item PB-006; branch `feature/VDA-007-telemetry-ingestor`; ROS 2 subscription gap flagged for Test Bench Owner decision |
 | VDA-013 | T02 state_message_validity conformance validator | Review | sprint-1 | Backlog item PB-004; branch `feature/VDA-013-t02-state-message-validity`; completes PB-004 alongside VDA-004/VDA-010 |
 
 See `planning/sprints/sprint-1.md` for the remaining planned first tasks — create each task file
