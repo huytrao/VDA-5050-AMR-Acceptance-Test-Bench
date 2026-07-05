@@ -7,7 +7,7 @@ States: `New` → `Refined` → `Sprint Ready` → `In Sprint` → `Done`
 | PB-001 | Test Controller (order_sender + scenario_runner) | Sprint Ready | P0 | Foundation for all T01–T09 |
 | PB-002 | Robot Adapter (VDA5050 ⇄ ROS 2 translation) | Sprint Ready | P0 | Boundary component; needed before any scenario can run |
 | PB-003 | Simulation environment (Gazebo warehouse + scenarios) | In Sprint | P0 | World/map/launch assets done (VDA-003, status Review) — live Gazebo run still needed. Needed for mission-tier tests (T05, T06, T08, T09) |
-| PB-004 | VDA 5050 conformance test suite | Sprint Ready | P0 | T01, T02, T04, T07 |
+| PB-004 | VDA 5050 conformance test suite | In Sprint | P0 | T01, T02, T04, T07; T01 in sprint-1 (VDA-004) |
 | PB-005 | Mission acceptance test suite | Refined | P1 | T03, T05, T06 |
 | PB-006 | Cloud telemetry pipeline | Refined | P1 | Feeds report generator and gate evaluator |
 | PB-007 | Acceptance report + gate evaluator (incl. HTML dashboard) | Refined | P1 | T08, T09; see ADR-0006 for the dashboard requirement |

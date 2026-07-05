@@ -354,6 +354,72 @@ or committing.
   available.
 - Integration with VDA-002 order progress (`orderId`, node/edge state progression) remains a future
   integration concern once the order-to-Nav2 branch lands.
+## 2026-07-05 19:36 +07:00 - Claude
+
+**Objective**: Implement VDA-004 — T01 (`order_schema_validity`) conformance check in
+`test_controller/scenario_runner` (branch `feature/VDA-004-t01-order-schema-validity`, worktree
+`vda-004-t01-conformance`): `validate_order_schema` / `validate_state_message` per
+`specs/api-contracts.md`, plus an entry point that runs T01 in isolation (rule `VDA-ORD-001`).
+User instructed: no commits (they will review and commit), and no touching VDA-001/002/003/005/006
+files.
+
+**Files created**:
+- `tasks/VDA-004-t01-order-schema-validity.md` (from `tasks/TEMPLATE.md`)
+- `test_controller/scenario_runner/constants.py` — topic segments + `build_topic()` (state topic)
+- `test_controller/scenario_runner/schema_loader.py` — tolerant loader for the vendored schemas
+  (string-aware trailing-comma stripper for the documented upstream defect in
+  `order.schema.json`; strict parse attempted first; schemas not hand-edited)
+- `test_controller/scenario_runner/validators.py` — `ValidationResult`,
+  `validate_order_schema`, `validate_state_message` (validate against
+  `specs/schemas/vda5050-3.0.0/`, all violations collected)
+- `test_controller/scenario_runner/state_listener.py` — `MqttStateListener` (paho callback API
+  v2, injectable client, queues decoded State payloads, `wait_for_state(timeout)`)
+- `test_controller/scenario_runner/t01_order_schema_validity.py` — `run_t01()` scoring the T01
+  pass criteria (outgoing Order schema-valid → send via `send_order(order) -> orderId` → next
+  State schema-valid, `orderId` matches, `errors` empty), `build_t01_order()`, injected
+  `OrderSenderLike`/`StateSourceLike` protocols, CLI
+  (`python -m scenario_runner.t01_order_schema_validity`) incl. an adapter mapping the
+  api-contracts `send_order(order)` shape onto VDA-001's nodes/edges signature
+- `test_controller/scenario_runner/tests/{__init__.py,conftest.py,test_constants.py,
+  test_schema_loader.py,test_validators.py,test_state_listener.py,
+  test_t01_order_schema_validity.py}`
+
+**Files modified**:
+- `tasks/README.md` — added VDA-004 row (same operation as task file creation), status `Review`
+- `planning/sprints/sprint-1.md` — sprint `Planned` → `Active`; VDA-004 row `Todo` →
+  `In Progress` → `Review`
+- `planning/backlog.md` — PB-004 `Sprint Ready` → `In Sprint`
+- `test_controller/scenario_runner/__init__.py` — package docstring + exports (validators,
+  state listener; T01 module deliberately not re-exported to avoid the `python -m`
+  double-import RuntimeWarning)
+
+**Key decisions/assumptions**:
+- T01 runner depends on injected protocols, not on VDA-001's code: the `order_sender`
+  implementation lives on the unmerged `feature/VDA-001-order-sender-mqtt-publisher` branch and
+  is not present in this checkout. The CLI lazily imports `order_sender.OrderSender` and exits
+  with code 2 and an explicit message when unavailable — no pretended end-to-end run.
+- `send_order(order) -> orderId` follows `specs/api-contracts.md` literally; a thin adapter in
+  the CLI bridges to VDA-001's `send_order(nodes, edges, order_id, order_update_id)` signature.
+- An Order that fails schema validation is NOT sent (test asserts this) — T01 must not put a
+  non-conformant message on the wire.
+- `scenario_runner/schema_loader.py` and `constants.py` re-implement logic VDA-001 added on its
+  own branch; unification into one shared module after both branches merge is recorded as a
+  follow-up in the task file (Known limitations).
+- State `errors` non-empty is treated as "order not accepted cleanly" → FAIL, per T01's
+  "no rejection/error" criterion.
+
+**Validation performed**: `python -m pytest scenario_runner/tests -q` from `test_controller/` —
+34 passed (validators tested against the real vendored order/state schemas; the mocked State
+fixture is itself asserted schema-valid so it cannot drift). CLI smoke test: exits 2 with a clear
+message in this checkout (order_sender absent), no warnings. Nothing committed, per instruction.
+
+**Remaining work / blockers**: No real end-to-end T01 run — requires VDA-001 (order_sender) and
+VDA-002 (`ros2_to_vda5050` State publisher) merged plus a live broker; unit tests use a mocked
+State message (limitation recorded in the task file). `validate_connection_recovery` /
+`validate_factsheet` (T03/T04) and full-suite orchestration are separate tasks. Post-merge
+follow-up: unify duplicated schema-loader/constants modules between order_sender and
+scenario_runner. No new `/bug` entry: no product defect found (the order-schema trailing-comma
+issue is the already-documented upstream artifact).
 
 ## 2026-07-05 17:16:34 +07:00 - Codex
 
