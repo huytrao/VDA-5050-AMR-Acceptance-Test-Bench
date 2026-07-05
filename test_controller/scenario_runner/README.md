@@ -20,6 +20,14 @@ VDA-014 report pipeline. It centralizes the check keys from
 `standards/acceptance_criteria.yaml` without importing `cloud`, so the test-controller package stays
 independent.
 
+## Full-suite orchestration (VDA-016)
+
+`scenario_runner.full_suite.run_full_suite()` sequences one candidate T01-T08 evaluation and, when
+the candidate fails with a concrete rollback target, performs the T09 rollback re-run through an
+injected backend. The module validates that the T01-T07 leaf checks required by
+`standards/acceptance_criteria.yaml` are present before handing them to the injected gate/report
+artifact generator.
+
 See [standards/vda5050_test_coverage.md](../../standards/vda5050_test_coverage.md) for the full
 test catalog and [ADR-0003](../../adrs/ADR-0003-testing-acceptance-strategy.md) for the
 conformance-vs-mission tier split.

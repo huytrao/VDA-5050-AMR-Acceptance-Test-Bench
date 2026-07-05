@@ -1,6 +1,6 @@
 # BUG-002: ros2_to_vda5050 node crashes with TypeError when logging invalid MQTT messages
 
-Status: `Confirmed`
+Status: `Resolved`
 
 ## Actual behavior
 
@@ -16,6 +16,13 @@ rclpy's `RcutilsLogger.warning()` accepts a single pre-formatted message string 
 options such as `throttle_duration_sec`) — it does not support `logging`-module-style positional
 format args. At runtime this call raises `TypeError` instead of logging.
 
+During VDA-016 live T01 startup, the same pattern was also reproduced in
+`ros2_ws/src/robot_adapter/vda5050_to_ros2/node.py` when an Order was rejected:
+
+```text
+TypeError: RcutilsLogger.warning() takes 2 positional arguments but 3 were given
+```
+
 ## Expected behavior
 
 An invalid (non-JSON) payload on the `instantActions` topic must be logged and ignored
@@ -27,10 +34,11 @@ MQTT callback with an unrelated `TypeError`.
 
 - Code: the call above passed 3 positional arguments to `RcutilsLogger.warning(message)`;
   rclpy's logger API (rclpy `impl/rcutils_logger.py`) formats nothing and takes no `*args`.
-- Trigger: publish any non-JSON payload to
+- Trigger 1: publish any non-JSON payload to
   `vda5050/v3/{manufacturer}/{serialNumber}/instantActions` while the node runs.
-- Not reproduced live in this environment (no ROS 2 runtime available — rclpy not installed);
-  confirmed by direct code/API evidence. No reproduction evidence was invented.
+- Trigger 2 (live reproduced during VDA-016): publish a VDA 5050 Order that `vda5050_to_ros2`
+  rejects; its warning logger used the same unsupported positional formatting and crashed the paho
+  callback thread.
 
 ## Impact
 
@@ -49,8 +57,12 @@ MQTT callback with an unrelated `TypeError`.
 
 ## Validation
 
-Fix replaces the call with an f-string (`get_logger().warning(f"...")`). Verified by code
-inspection and `python -m compileall`; pytest suite passes (schema/payload behavior unaffected).
-Live ROS 2 runtime validation is still pending (no ROS 2 environment here) — do not mark
-`Resolved` until the node has run against a real rclpy logger, e.g. during VDA-012/live-spawn
-work.
+Resolved by replacing rclpy logger calls that used positional formatting with f-strings in both
+adapter nodes.
+
+Validation:
+
+- `python -m pytest ros2_ws\src\robot_adapter\test ros2_ws\src\robot_adapter\ros2_to_vda5050\tests -q`
+  passed with `PYTHONPATH=ros2_ws/src/robot_adapter`.
+- After rebuilding `robot_adapter` inside `gazebo_sim`, the adapter nodes started and live T01
+  completed without the rclpy logger `TypeError`.

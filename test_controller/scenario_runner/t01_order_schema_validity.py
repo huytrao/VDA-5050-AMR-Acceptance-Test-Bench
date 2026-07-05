@@ -43,6 +43,12 @@ _LOGGER = logging.getLogger(__name__)
 TEST_ID = "T01_order_schema_validity"
 RULE_ID = "VDA-ORD-001"
 DEFAULT_STATE_TIMEOUT_S = 10.0
+DEFAULT_T01_NODE_POSITION = {
+    "x": -3.0,
+    "y": -2.0,
+    "theta": 0.0,
+    "mapId": "map",
+}
 
 
 class OrderSenderLike(Protocol):
@@ -113,6 +119,7 @@ def build_t01_order(
                 "nodeId": "node_a",
                 "sequenceId": 0,
                 "released": True,
+                "nodePosition": dict(DEFAULT_T01_NODE_POSITION),
                 "actions": [],
             }
         ],

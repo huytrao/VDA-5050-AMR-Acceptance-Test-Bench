@@ -4,7 +4,7 @@ States: `New` → `Refined` → `Sprint Ready` → `In Sprint` → `Done`
 
 | ID | Title | Status | Priority | Notes |
 | --- | --- | --- | --- | --- |
-| PB-001 | Test Controller (order_sender + scenario_runner) | In Sprint | P0 | Foundation for all T01–T09. order_sender done (VDA-001, merged); scenario_runner has T01 runner (VDA-004), T02/T04/T07 validators (VDA-013/VDA-010), mission judges (VDA-011) — full-suite orchestration of T01–T09 in one run is still open |
+| PB-001 | Test Controller (order_sender + scenario_runner) | In Sprint | P0 | Foundation for all T01–T09. order_sender done (VDA-001, merged); scenario_runner has T01 runner (VDA-004), T02/T04/T07 validators (VDA-013/VDA-010), mission judges (VDA-011), gate-check export (VDA-015), and a full-suite CLI/live attempt (VDA-016). Remaining gap: real drivers for T03 outage/recovery, T05 A -> B -> C completion, T06 obstacle/collision measurement, and T07 stale update injection |
 | PB-002 | Robot Adapter (VDA5050 ⇄ ROS 2 translation) | In Sprint | P0 | Boundary component. Both directions merged: Order→Nav2 bridge (VDA-002) and State/Connection/Factsheet publisher (VDA-005); live ROS 2/Gazebo validation still open |
 | PB-003 | Simulation environment (Gazebo warehouse + scenarios) | In Sprint | P0 | World/map/launch assets done (VDA-003, merged) — live Gazebo run still needed. Needed for mission-tier tests (T05, T06, T08, T09) |
 | PB-004 | VDA 5050 conformance test suite | In Sprint | P0 | T01 done (VDA-004), T04/T07 done (VDA-010), T02 done (VDA-013) — all four conformance validators now exist, none yet wired into a real MQTT-driven scenario run |

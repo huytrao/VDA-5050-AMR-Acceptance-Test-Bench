@@ -6,6 +6,130 @@ full logging protocol.
 
 ---
 
+## 2026-07-06 06:08 +07:00 - Codex
+
+**Objective**: User requested a real full-suite T01-T09 orchestration run and asked to continue
+after clarifying that Google Cloud is available.
+
+**Files created**:
+- `tasks/VDA-016-full-suite-live-orchestration.md`
+- `test_controller/scenario_runner/full_suite.py`
+- `test_controller/scenario_runner/run_suite.py`
+- `test_controller/scenario_runner/tests/test_full_suite.py`
+- `test_controller/scenario_runner/tests/test_run_suite.py`
+- `ros2_ws/src/robot_adapter/ros2_to_vda5050/tests/test_node_mqtt_compat.py`
+- `ros2_ws/src/robot_adapter/ros2_to_vda5050/tests/test_node_order_tracking.py`
+- `bug/BUG-005-ros2-runtime-python310-datetime-utc.md`
+- `bug/BUG-006-ros2-to-vda5050-paho-v1-callback-api.md`
+- `bug/BUG-008-t01-live-order-missing-node-position.md`
+- `bug/BUG-009-run-suite-false-pass-unexercised-tests.md`
+
+**Files modified**:
+- `.gitignore`
+- `bug/BUG-002-ros2-to-vda5050-logger-typeerror.md`
+- `bug/BUG-007-state-order-id-always-empty.md`
+- `bug/README.md`
+- `cloud/pyproject.toml`
+- `planning/backlog.md`
+- `planning/sprints/sprint-1.md`
+- `ros2_ws/src/robot_adapter/ros2_to_vda5050/constants.py`
+- `ros2_ws/src/robot_adapter/ros2_to_vda5050/message_factory.py`
+- `ros2_ws/src/robot_adapter/ros2_to_vda5050/node.py`
+- `ros2_ws/src/robot_adapter/vda5050_to_ros2/node.py`
+- `tasks/README.md`
+- `test_controller/scenario_runner/README.md`
+- `test_controller/scenario_runner/__init__.py`
+- `test_controller/scenario_runner/t01_order_schema_validity.py`
+- `test_controller/scenario_runner/tests/test_t01_order_schema_validity.py`
+- `AGENT_CHANGELOG.md`
+
+**What changed and why**:
+- Added VDA-016 full-suite orchestration primitives and CLI wiring so one command can run a live
+  candidate suite, pass checks into the VDA-014 gate/report pipeline, and perform a rollback re-run
+  when the local release ledger names a rollback target.
+- Worked with the Antigravity local backend already present in the workspace and registered
+  `local_backend*` in `cloud/pyproject.toml`; this keeps the runner usable locally while preserving
+  the documented future GCP swap-in point.
+- Fixed ROS Humble runtime blockers found during live startup: Python 3.10-incompatible
+  `datetime.UTC`, paho v1/v2 callback API compatibility, and rclpy logger calls using unsupported
+  printf-style arguments.
+- Fixed live T01 blockers: `ros2_to_vda5050` now caches incoming Order `orderId`/`orderUpdateId`
+  and echoes them in State; `build_t01_order()` now includes a default `nodePosition` accepted by
+  the live Order-to-Nav2 bridge.
+- Fixed a dangerous false PASS in `run_suite`: unexercised T03/T05/T06/T07 scenarios now fail/block
+  with evidence instead of being inferred as passing from idle telemetry.
+- Added `runs/` to `.gitignore` because full-suite reports/SQLite DBs are local generated outputs.
+
+**Important decisions/assumptions**:
+- Did not wire direct Google Cloud storage in this task. Google Cloud remains the target backend
+  per ADR-0005/ADR-0008, but no BigQuery dataset/schema credentials are configured in this repo.
+  The local backend is the runnable artifact-generator implementation; a future `gcp_pipeline`
+  should implement the same protocol.
+- Marked VDA-016 done because the live orchestration command exists and was executed once with
+  recorded PASS/FAIL evidence. PB-001 remains `In Sprint` because real scenario drivers for T03,
+  T05, T06, and T07 still need implementation.
+
+**Validation performed**:
+- `python -m pytest test_controller\scenario_runner\tests -q` -> 87 passed.
+- `PYTHONPATH=ros2_ws/src/robot_adapter python -m pytest ros2_ws\src\robot_adapter\test ros2_ws\src\robot_adapter\ros2_to_vda5050\tests -q` -> 25 passed.
+- `PYTHONPATH=cloud;test_controller python -m pytest cloud\local_backend\tests cloud\gate_evaluator\tests cloud\report_generator\tests -q` -> 83 passed.
+- Rebuilt `robot_adapter` inside `gazebo_sim` with `colcon build --packages-select robot_adapter`.
+- Live isolated T01 passed against Docker Compose MQTT + Gazebo-hosted adapter nodes.
+- Live full-suite CLI run `092fb06d95a241e5998b72754d5816d3` completed and correctly returned
+  gate `FAIL` for unexercised `OPS-003`, `MSN-005`, `SAF-001`, and `VDA-ORD-002` instead of a false
+  PASS.
+
+**Remaining work / blockers**:
+- Implement real live drivers for T03 MQTT outage/recovery, T05 A -> B -> C mission completion,
+  T06 obstacle spawn/collision measurement, and T07 stale order injection.
+- Implement a real Google Cloud backend (Pub/Sub + BigQuery release ledger/telemetry store) if the
+  project should use the user's GCP environment instead of the local SQLite/filesystem backend.
+- `origin` remote is still gone, so this work is local only unless a remote is added.
+
+## 2026-07-06 03:37 +07:00 - Antigravity (Claude Sonnet)
+
+**Objective**: Implement local-first backend for the VDA-5050 acceptance pipeline
+so the full T01-T09 suite can run without any Google Cloud dependency (decision:
+local-first now, GCP swap-in later when needed for multi-site deployment).
+
+**Files created**:
+- `cloud/local_backend/__init__.py` — package doc + architecture note
+- `cloud/local_backend/sqlite_telemetry_store.py` — `SqliteTelemetryStore` (replaces BigQuery/GCS)
+- `cloud/local_backend/sqlite_release_ledger.py` — `SqliteReleaseLedger` + `SqliteReleaseLedgerWriter` (replaces BigQuery release ledger)
+- `cloud/local_backend/local_report_sink.py` — `LocalReportSink` writes HTML + MD + metadata.json per run to local filesystem (replaces GCS)
+- `cloud/local_backend/local_pipeline.py` — `make_local_artifact_generator()` factory; wires all local impls into the `ArtifactGenerator` Protocol from `scenario_runner.full_suite`
+- `cloud/local_backend/tests/__init__.py`
+- `cloud/local_backend/tests/test_sqlite_telemetry_store.py` — 11 tests
+- `cloud/local_backend/tests/test_sqlite_release_ledger.py` — 8 tests
+- `cloud/local_backend/tests/test_local_report_sink.py` — 8 tests (+ 1 bug fix in test helper)
+
+**What changed and why**:
+- All three ports (`TelemetryStore`, `ReleaseLedger`/`ReleaseLedgerWriter`, report sink) now have
+  production-ready local implementations backed by SQLite (single `.db` file, WAL mode) and the
+  local filesystem.
+- SQLite DB is shared across `SqliteReleaseLedger` (read) and `SqliteReleaseLedgerWriter` (write)
+  so rollback-target lookups survive process restarts — critical for T09.
+- `LocalReportSink` emits three artifacts per run: `report.html` (self-contained dashboard),
+  `report.md` (Markdown summary), `metadata.json` (machine-readable for CI/webhooks).
+- `_LocalArtifactGenerator.__call__` satisfies `scenario_runner.full_suite.ArtifactGenerator`
+  Protocol exactly — no changes to `full_suite.py`, scenario runners, or gate evaluator code.
+- GCP swap-in path: replace `make_local_artifact_generator` with a future `make_gcp_artifact_generator`
+  in `cloud/gcp_pipeline.py`; all orchestration code stays unchanged.
+
+**Decisions**:
+- Used `INSERT OR REPLACE` in `SqliteReleaseLedgerWriter` to handle re-runs gracefully.
+- Used a sentinel object instead of `None` default in the test helper to allow explicit `payload=None` testing.
+- Did NOT introduce any new third-party dependency — only stdlib `sqlite3`, `json`, `threading`, `pathlib`.
+
+**Validation**: `python -m pytest cloud/local_backend/tests -q` → **24 passed, 0 failed**
+
+**Remaining work**:
+- Live integration: wire `make_local_artifact_generator` into the full `run_full_suite` call
+  alongside a real `FullSuiteBackend` (blocked by BUG-007 orderId regression in live MQTT stack).
+- GCP backend: `cloud/gcp_pipeline.py` — future task when multi-site deployment is needed.
+
+---
+
 ## 2026-07-06 03:11 +07:00 - Codex
 
 **Objective**: Continue implementing sprint/backlog work after VDA-014 by giving

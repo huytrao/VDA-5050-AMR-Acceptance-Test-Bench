@@ -14,6 +14,9 @@ ros2_ws/build/
 ros2_ws/install/
 ros2_ws/log/
 
+# Local full-suite run outputs
+runs/
+
 # Editors / OS
 .vscode/
 .idea/

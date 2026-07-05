@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from typing import Any
 
 from ros2_to_vda5050.constants import (
@@ -253,7 +253,7 @@ class Vda5050MessageFactory:
         self._header_ids[topic_name] += 1
         return {
             "headerId": self._header_ids[topic_name],
-            "timestamp": datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+            "timestamp": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
             "version": PROTOCOL_VERSION,
             "manufacturer": self._identity.manufacturer,
             "serialNumber": self._identity.serial_number,

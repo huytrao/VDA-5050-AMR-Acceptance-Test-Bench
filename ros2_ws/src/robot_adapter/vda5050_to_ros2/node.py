@@ -61,17 +61,13 @@ class Nav2NavigateToPoseDispatcher:
         goal_handle = future.result()
         if not goal_handle.accepted:
             self._node.get_logger().warning(
-                "Nav2 rejected goal for order_id=%s node_id=%s",
-                goal.order_id,
-                goal.node_id,
+                f"Nav2 rejected goal for order_id={goal.order_id} node_id={goal.node_id}",
             )
             return
         result_future = goal_handle.get_result_async()
         result_future.add_done_callback(
             lambda result: self._node.get_logger().info(
-                "Nav2 completed goal for order_id=%s node_id=%s",
-                goal.order_id,
-                goal.node_id,
+                f"Nav2 completed goal for order_id={goal.order_id} node_id={goal.node_id}",
             ),
         )
 
@@ -125,7 +121,7 @@ class Vda5050ToRos2Node(Node):
         _ = userdata
         _ = flags
         if rc != 0:
-            self.get_logger().error("MQTT connection failed with rc=%s", rc)
+            self.get_logger().error(f"MQTT connection failed with rc={rc}")
             return
         order_topic = build_vda5050_topic(
             self._manufacturer,
@@ -147,9 +143,11 @@ class Vda5050ToRos2Node(Node):
         if msg.topic.endswith(f"/{ORDER_TOPIC_SEGMENT}"):
             result = self._order_bridge.handle_order_payload(msg.payload)
             if result.accepted:
-                self.get_logger().info("Accepted Order and dispatched %s Nav2 goals", result.dispatched_goals)
+                self.get_logger().info(
+                    f"Accepted Order and dispatched {result.dispatched_goals} Nav2 goals"
+                )
             else:
-                self.get_logger().warning("Rejected Order: %s", result.rejection)
+                self.get_logger().warning(f"Rejected Order: {result.rejection}")
             return
         if msg.topic.endswith(f"/{INSTANT_ACTIONS_TOPIC_SEGMENT}"):
             self._order_bridge.handle_instant_actions_payload(msg.payload)

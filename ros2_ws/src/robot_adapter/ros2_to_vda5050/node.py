@@ -42,6 +42,7 @@ from ros2_to_vda5050.constants import (
     VDA_CONNECTION_SUBTOPIC,
     VDA_FACTSHEET_SUBTOPIC,
     VDA_INSTANT_ACTIONS_SUBTOPIC,
+    VDA_ORDER_SUBTOPIC,
     VDA_STATE_SUBTOPIC,
     VDA_TOPIC_PREFIX,
 )
@@ -88,10 +89,19 @@ class Ros2ToVda5050Node(Node):
         self._velocity = VelocitySnapshot(vx=0.0, vy=0.0, omega=0.0)
         self._obstacle = ObstacleSnapshot(blocked=False)
 
-        self._mqtt_client = mqtt.Client(
-            callback_api_version=mqtt.CallbackAPIVersion.VERSION2,
-            client_id=f"{self._identity.manufacturer}-{self._identity.serial_number}",
-        )
+        # BUG-007 fix: cache the active Order's identifiers so every State
+        # message echoes the current orderId / orderUpdateId per VDA 5050 §3.7.1.
+        # Defaults are empty string / 0 as required by the spec before any Order
+        # is received.
+        self._active_order_id: str = ""
+        self._active_order_update_id: int = 0
+
+        mqtt_client_kwargs: dict[str, Any] = {
+            "client_id": f"{self._identity.manufacturer}-{self._identity.serial_number}",
+        }
+        if hasattr(mqtt, "CallbackAPIVersion"):
+            mqtt_client_kwargs["callback_api_version"] = mqtt.CallbackAPIVersion.VERSION2
+        self._mqtt_client = mqtt.Client(**mqtt_client_kwargs)
         self._mqtt_client.on_connect = self._on_mqtt_connect
         self._mqtt_client.on_disconnect = self._on_mqtt_disconnect
         self._mqtt_client.on_message = self._on_mqtt_message
@@ -130,10 +140,13 @@ class Ros2ToVda5050Node(Node):
         _userdata: Any,
         _flags: Any,
         reason_code: Any,
-        _properties: Any,
+        _properties: Any = None,
     ) -> None:
-        if not reason_code.is_failure:
+        if not _mqtt_reason_is_failure(reason_code):
             client.subscribe(self._topic(VDA_INSTANT_ACTIONS_SUBTOPIC))
+            # Subscribe to the Order topic so we can track the active orderId
+            # (BUG-007 fix — ros2_to_vda5050 previously never saw Order messages).
+            client.subscribe(self._topic(VDA_ORDER_SUBTOPIC))
             self._publish_connection(CONNECTION_ONLINE)
             return
         self.get_logger().error(f"MQTT connection failed: {reason_code}")
@@ -142,11 +155,10 @@ class Ros2ToVda5050Node(Node):
         self,
         _client: Any,
         _userdata: Any,
-        _disconnect_flags: Any,
-        reason_code: Any,
-        _properties: Any,
+        *callback_args: Any,
     ) -> None:
-        if reason_code.is_failure:
+        reason_code = _extract_disconnect_reason(callback_args)
+        if _mqtt_reason_is_failure(reason_code):
             self.get_logger().warning(f"MQTT connection unexpectedly disconnected: {reason_code}")
 
     def _on_mqtt_message(self, _client: Any, _userdata: Any, message: Any) -> None:
@@ -156,9 +168,37 @@ class Ros2ToVda5050Node(Node):
             self.get_logger().warning(f"Ignoring invalid MQTT message on {message.topic}: {error}")
             return
 
+        if message.topic.endswith(f"/{VDA_ORDER_SUBTOPIC}"):
+            self._on_order_message(payload)
+            return
+
         actions = payload.get("actions", [])
         if any(action.get("actionType") == "factsheetRequest" for action in actions):
             self._publish_factsheet()
+
+    def _on_order_message(self, payload: dict[str, Any]) -> None:
+        """Cache orderId and orderUpdateId from an incoming VDA 5050 Order.
+
+        Called whenever an Order arrives on the Order MQTT topic so that
+        subsequent State messages echo the active order identity per VDA 5050
+        §3.7.1 (BUG-007 fix).
+
+        Args:
+            payload: Parsed JSON payload of a VDA 5050 Order message.
+        """
+        order_id = payload.get("orderId", "")
+        order_update_id = payload.get("orderUpdateId", 0)
+        if not isinstance(order_id, str):
+            self.get_logger().warning("Order payload has non-string orderId; ignoring.")
+            return
+        if not isinstance(order_update_id, int):
+            self.get_logger().warning("Order payload has non-integer orderUpdateId; ignoring.")
+            return
+        self._active_order_id = order_id
+        self._active_order_update_id = order_update_id
+        self.get_logger().info(
+            f"Cached active Order: orderId={order_id!r} orderUpdateId={order_update_id}"
+        )
 
     def _on_odom(self, message: Odometry) -> None:
         orientation = message.pose.pose.orientation
@@ -204,6 +244,8 @@ class Ros2ToVda5050Node(Node):
             battery=self._battery,
             velocity=self._velocity,
             obstacle=self._obstacle,
+            order_id=self._active_order_id,
+            order_update_id=self._active_order_update_id,
             operating_mode=OPERATING_MODE_AUTOMATIC,
         )
         self._publish_json(VDA_STATE_SUBTOPIC, self._factory.build_state(snapshot), retain=False)
@@ -225,6 +267,23 @@ class Ros2ToVda5050Node(Node):
         siny_cosp = 2.0 * ((w * z) + (x * y))
         cosy_cosp = 1.0 - (2.0 * ((y * y) + (z * z)))
         return math.atan2(siny_cosp, cosy_cosp)
+
+
+def _mqtt_reason_is_failure(reason_code: Any) -> bool:
+    """Return whether a paho v1/v2 reason code represents failure."""
+    is_failure = getattr(reason_code, "is_failure", None)
+    if is_failure is not None:
+        return bool(is_failure)
+    return int(reason_code) != 0
+
+
+def _extract_disconnect_reason(callback_args: tuple[Any, ...]) -> Any:
+    """Extract paho v1/v2 disconnect reason code from callback arguments."""
+    if len(callback_args) == 1:
+        return callback_args[0]
+    if len(callback_args) >= 2:
+        return callback_args[-2]
+    return 0
 
 
 def main() -> None:

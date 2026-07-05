@@ -92,3 +92,14 @@ def test_build_t01_order_generates_unique_order_ids() -> None:
     first = build_t01_order(MANUFACTURER, SERIAL_NUMBER)
     second = build_t01_order(MANUFACTURER, SERIAL_NUMBER)
     assert first["orderId"] != second["orderId"]
+
+
+def test_build_t01_order_includes_nav_goal_position_for_live_adapter() -> None:
+    order = _t01_order()
+    node_position = order["nodes"][0]["nodePosition"]
+    assert node_position == {
+        "x": -3.0,
+        "y": -2.0,
+        "theta": 0.0,
+        "mapId": "map",
+    }
