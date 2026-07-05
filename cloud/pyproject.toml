@@ -8,6 +8,7 @@ dependencies = [
     "google-cloud-bigquery>=3.0",
     "pyyaml>=6.0",
     "jinja2>=3.0",
+    "paho-mqtt>=2.0",
 ]
 
 [project.optional-dependencies]

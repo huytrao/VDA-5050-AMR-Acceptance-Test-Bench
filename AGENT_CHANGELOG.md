@@ -6,6 +6,80 @@ full logging protocol.
 
 ---
 
+## 2026-07-06 (local time, timezone unspecified) — Claude (VDA-007, worktree feature/VDA-007-telemetry-ingestor)
+
+**Objective**: First of three tasks (VDA-007, VDA-008, VDA-009) picked up in this session after
+confirming VDA-004 and VDA-005 already had real, in-progress work from other tabs (so left those
+two untouched) and VDA-007/008/009 were still empty scaffolds.
+
+**Files created**:
+- `cloud/telemetry_ingestor/models.py`, `event_publisher.py`, `telemetry_store.py`, `ingestor.py`,
+  `mqtt_subscriber.py`
+- `cloud/telemetry_ingestor/tests/__init__.py`, `test_ingestor.py`, `test_event_publisher.py`,
+  `test_telemetry_store.py`, `test_mqtt_subscriber.py`
+- `tasks/VDA-007-telemetry-ingestor.md`
+
+**Files modified**:
+- `cloud/telemetry_ingestor/__init__.py` — was an empty scaffold; added public API re-exports
+- `cloud/telemetry_ingestor/README.md` — added "Implementation (VDA-007)" and "Known limitations"
+- `cloud/pyproject.toml` — added `paho-mqtt>=2.0` (was missing despite the README already
+  describing MQTT subscription as a package responsibility)
+- `tasks/README.md` — added the VDA-007 row (required same-operation update)
+- `planning/backlog.md` — PB-006 `Refined` → `In Sprint`, note updated
+
+**What changed and why**:
+- `TelemetryIngestor.record_event`/`get_run_events` implement the exact `POST
+  /telemetry/runs/{runId}/events` / `GET /telemetry/runs/{runId}` contract from
+  `specs/api-contracts.md`. `EventPublisher` (Pub/Sub) and `TelemetryStore` (BigQuery/Storage) are
+  small ports with in-memory implementations for tests, plus a real, constructor-injected
+  `PubSubEventPublisher` wrapping `google.cloud.pubsub_v1.PublisherClient` (no real GCP credentials
+  created by importing this module) — same "port + stub, real client class ready to wire" pattern
+  as VDA-006's `ReleaseLedger`.
+- Per ADR-0005 Consequences ("must not block or slow down the live scenario run"),
+  `record_event` catches `TelemetryPublishError`/`TelemetryStoreError` specifically and logs
+  rather than raises — a telemetry hiccup must never interrupt the VDA 5050 exchange this package
+  passively observes. This is a deliberate, typed exception catch (not a bare `except`), satisfying
+  both ADR-0007 ("no bare except") and ADR-0005's non-blocking requirement at the same time.
+- `MqttTelemetrySubscriber` is a **real, working** passive MQTT subscriber (not a stub) built on
+  `paho-mqtt`, mirroring `order_sender.mqtt_publisher`'s connection-lifecycle style — connects,
+  subscribes to given topics, and forwards every decoded JSON message into
+  `TelemetryIngestor.record_event(source="mqtt", ...)`. An undecodable payload is logged and
+  skipped rather than raised, since raising inside a paho callback thread would be pointless and
+  could crash that thread.
+- **Discovered and fixed a real dependency gap**: `cloud/pyproject.toml` had no MQTT client
+  dependency at all, even though `cloud/telemetry_ingestor/README.md` already stated "passively
+  subscribe to relevant MQTT topics" as a responsibility. Added `paho-mqtt>=2.0`.
+- **Surfaced, rather than silently decided, a real architecture gap**: there is no way to subscribe
+  to ROS 2 topics from `cloud/telemetry_ingestor` as currently structured, since `cloud` is a
+  plain-Python package (ADR-0010) and `rclpy` isn't a pip dependency. Documented two candidate
+  resolutions (a ROS 2 node bridging into this package's API some other way, or bridging ROS 2
+  telemetry onto MQTT upstream) in the README and task file, explicitly flagged as needing a Test
+  Bench Owner decision rather than picked unilaterally.
+
+**Key decisions/assumptions**:
+- `source="mqtt"`/`source="ros2"` are already both supported by `TelemetryEvent`/`record_event` so
+  whichever ROS 2 resolution is chosen later slots in without a breaking API change.
+- Did not implement a BigQuery-backed `TelemetryStore`, matching the "port + documented gap"
+  pattern already established by VDA-006's `ReleaseLedger` — no BigQuery schema/dataset exists yet
+  in this repository (ADR-0005 leaves that as future work).
+
+**Validation performed**:
+- Confirmed `paho-mqtt` is installed and importable in this environment before relying on it
+  (`python -c "import paho.mqtt.client"` succeeded).
+- `pytest cloud/telemetry_ingestor/tests -q` → 16 passed. Genuine execution (plain Python, no ROS
+  2/Gazebo/live-GCP-credentials dependency).
+- Checked `/bug` per the mandatory protocol; the missing `paho-mqtt` dependency was fixed directly
+  (not filed as a bug) since it was caught and corrected within this same task before being relied
+  upon by any other code, and the ROS 2 gap is a design question, not a reproducible defect.
+
+**Remaining work / blockers**:
+- ROS 2 topic subscription — blocked on a Test Bench Owner architecture decision (see README).
+- Real BigQuery-backed `TelemetryStore` — blocked on ADR-0005 schema/dataset work (likely paired
+  with `cloud/report_generator`, which also needs to write to a related release ledger per
+  ADR-0008 - see VDA-006's and VDA-008's notes).
+- Not committed — left for the user to review in this worktree before deciding whether/how to
+  commit.
+
 ## 2026-07-05 17:16:34 +07:00 - Codex
 
 **Objective**: User asked for a complete visual `slide.html` presentation explaining the project
