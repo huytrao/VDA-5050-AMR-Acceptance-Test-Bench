@@ -7,6 +7,7 @@ added to the table below in the same operation (see `AGENTS.md` → Task index u
 
 | ID | Title | Status | Sprint | Notes |
 | --- | --- | --- | --- | --- |
+| VDA-012 | Gazebo live spawn/Nav2/AMCL verification runbook | Review | sprint-1 | Backlog item PB-010; branch `feature/VDA-012-gazebo-live-spawn-runbook`; investigation + runbook, live run not yet performed |
 
-No task files have been created yet. See `planning/sprints/sprint-1.md` for the planned first
-tasks (VDA-001 through VDA-004) — create each task file when it is actually picked up.
+See `planning/sprints/sprint-1.md` for the planned first tasks (VDA-001 through VDA-004) — create
+each task file when it is actually picked up.
