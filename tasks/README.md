@@ -7,6 +7,7 @@ added to the table below in the same operation (see `AGENTS.md` → Task index u
 
 | ID | Title | Status | Sprint | Notes |
 | --- | --- | --- | --- | --- |
+| VDA-008 | report generator (AcceptanceReport model + Markdown/HTML renderers) | Review | sprint-1 | Backlog item PB-007; branch `feature/VDA-008-report-generator`; does not call `gate_evaluator` itself (renders already-computed outcomes) |
 
-No task files have been created yet. See `planning/sprints/sprint-1.md` for the planned first
-tasks (VDA-001 through VDA-004) — create each task file when it is actually picked up.
+See `planning/sprints/sprint-1.md` for the planned first tasks (VDA-001 through VDA-004) — create
+each task file when it is actually picked up.

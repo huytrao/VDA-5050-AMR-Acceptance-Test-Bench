@@ -6,6 +6,84 @@ full logging protocol.
 
 ---
 
+## 2026-07-06 (local time, timezone unspecified) — Claude (VDA-008, worktree feature/VDA-008-report-generator)
+
+**Objective**: Second of three tasks (VDA-007, VDA-008, VDA-009) picked up after confirming
+VDA-004/VDA-005 already had real in-progress work elsewhere. This one implements
+`cloud/report_generator` — the `AcceptanceReport` data model and both renderers ADR-0006 requires.
+
+**Files created**:
+- `cloud/report_generator/models.py`, `acceptance_rules.py`, `release_ledger_writer.py`,
+  `release_ledger_schema.md`, `markdown_renderer.py`, `html_renderer.py`
+- `cloud/report_generator/templates/acceptance_report.md.j2`, `dashboard.html.j2`
+- `cloud/report_generator/tests/__init__.py`, `test_models.py`, `test_markdown_renderer.py`,
+  `test_html_renderer.py`, `test_release_ledger_writer.py`, `test_acceptance_rules.py`
+- `tasks/VDA-008-report-generator.md`
+
+**Files modified**:
+- `cloud/report_generator/__init__.py` — was an empty scaffold; added public API re-exports
+- `cloud/report_generator/README.md` — added "Implementation (VDA-008)" and "Known limitations"
+- `tasks/README.md` — added the VDA-008 row (required same-operation update)
+- `planning/backlog.md` — PB-007 note updated (already `In Sprint` from VDA-006; noted this task's
+  half is done too)
+
+**What changed and why**:
+- `AcceptanceReport`/`RuleOutcome` (`models.py`) is the one data model both renderers consume
+  (ADR-0006's core requirement, so the two artifacts cannot drift apart). `__post_init__` enforces
+  the `decision`/`rollback_target` consistency ADR-0008 requires: `PASS` must have no rollback
+  target, `FAIL` must always carry one (a real version or an explicit sentinel) — raises
+  `ValueError` rather than silently allowing an inconsistent report.
+- `render_markdown()` was iterated against `reports/sample_acceptance_report.md` directly (not
+  just written once and trusted): the first draft was missing blank lines around section headers
+  and before the closing `---`, caused by Jinja2's `trim_blocks`/`lstrip_blocks` whitespace control
+  interacting with `{%-`/`-%}` markers in ways that were not obvious from the template source alone
+  — fixed by manually rendering both a FAIL and a PASS report and diffing the output against the
+  sample line by line, twice, until both matched exactly.
+- `render_html()` groups `RuleOutcome`s by `test_case` (T01-T09) for the summary table, showing
+  failing rules' description/evidence inline so the dashboard is actually useful, not just a
+  pass/fail label. Jinja2 `autoescape` is enabled for the HTML template specifically (the Markdown
+  template does not need it) since rule descriptions/evidence ultimately originate from
+  robot-reported strings that could contain arbitrary text — verified with a test using a
+  deliberate `<script>alert(1)</script>` payload.
+- **Did not implement calling `cloud/gate_evaluator`** to compute rule outcomes/decisions itself:
+  that package's rule-evaluation logic (VDA-006) lives on a different, unmerged branch (this
+  worktree forked from `main`, which doesn't have it), and re-implementing threshold/comparator
+  rule evaluation here would be a much larger, riskier duplication than the small loader/dataclass
+  duplications used elsewhere in this project's parallel tasks. Instead, `AcceptanceReport`'s
+  constituent `RuleOutcome`s/`decision`/`rollback_target` are accepted as caller-supplied input —
+  documented explicitly in the README/task file as orchestration work for later, not silently
+  assumed to already work end to end.
+- `ReleaseLedgerWriter` (write side, this package per ADR-0008) is a distinct port from
+  `gate_evaluator.ReleaseLedger` (read side, VDA-006) — no import between them, but
+  `release_ledger_schema.md` defines the one BigQuery column set both should target once merged,
+  as the explicit reconciliation point between the two branches.
+
+**Key decisions/assumptions**:
+- `acceptance_rules.load_rule_info()` deliberately extracts only `description`/`test_case` from
+  `standards/acceptance_criteria.yaml`, not `threshold`/`comparator`/`severity` (unlike VDA-006's
+  fuller `rules_loader`), since this package only labels rules for rendering, never evaluates them.
+- Chose to add failing-rule evidence directly into the HTML test-case table (not just a bare
+  PASS/FAIL per test case) since ADR-0006's stated goal is a report "legible... in seconds" to a
+  non-technical viewer — a bare FAIL label without saying why would not meet that bar.
+
+**Validation performed**:
+- `pytest cloud/report_generator/tests -q` → 21 passed. Genuine execution (plain Python, no ROS
+  2/Gazebo/live-GCP dependency).
+- Manually rendered both a FAIL and a PASS `AcceptanceReport` via `render_markdown()` and visually
+  diffed the output against `reports/sample_acceptance_report.md`'s exact structure/spacing (not
+  just asserted on in tests) before considering the template correct.
+- Checked `/bug` per the mandatory protocol; no product defect found (the Jinja2 whitespace issue
+  was a bug in this task's own first-draft template, fixed within the same task, not a defect in
+  existing repository code).
+
+**Remaining work / blockers**:
+- Not wired into a real end-to-end run (`scenario_runner` results → `gate_evaluator` decision →
+  `report_generator` render) — needs VDA-004/005/006/007/010/011 all merged, plus an actual
+  orchestrator component tying them together (does not yet exist under any task ID).
+- No real BigQuery-backed `ReleaseLedgerWriter` — see `release_ledger_schema.md`.
+- Not committed — left for the user to review in this worktree before deciding whether/how to
+  commit.
+
 ## 2026-07-05 17:16:34 +07:00 - Codex
 
 **Objective**: User asked for a complete visual `slide.html` presentation explaining the project

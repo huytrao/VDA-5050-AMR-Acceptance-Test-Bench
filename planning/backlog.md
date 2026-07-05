@@ -10,7 +10,7 @@ States: `New` → `Refined` → `Sprint Ready` → `In Sprint` → `Done`
 | PB-004 | VDA 5050 conformance test suite | Sprint Ready | P0 | T01, T02, T04, T07 |
 | PB-005 | Mission acceptance test suite | Refined | P1 | T03, T05, T06 |
 | PB-006 | Cloud telemetry pipeline | Refined | P1 | Feeds report generator and gate evaluator |
-| PB-007 | Acceptance report + gate evaluator (incl. HTML dashboard) | Refined | P1 | T08, T09; see ADR-0006 for the dashboard requirement |
+| PB-007 | Acceptance report + gate evaluator (incl. HTML dashboard) | In Sprint | P1 | T08, T09; see ADR-0006 for the dashboard requirement. `report_generator` half done (VDA-008, status Review) — `AcceptanceReport` model, Markdown + HTML dashboard renderers, release-ledger writer port; `gate_evaluator` half done separately (VDA-006). Orchestrating the two together end to end is still open |
 | PB-008 | robot_adapter container build/publish + release ledger | Sprint Ready | P0 | Required infra for T08/T09; see ADR-0008 |
 | PB-009 | Secured MQTT transport (TLS / auth) support and test | New | P2 | Explicitly deferred past MVP; see `specs/product-vision.md` → Scope and ADR-0002 |
 | PB-010 | Spawn & configure TurtleBot3 Waffle (Nav2 + AMCL) in gazebo_warehouse | Sprint Ready | P0 | Reference robot platform; see ADR-0009. Blocks PB-002/PB-003 integration work. Also owns solving Gazebo GPU/software-rendering-in-Docker (see ADR-0011 consequences) |
