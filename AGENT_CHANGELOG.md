@@ -890,6 +890,73 @@ versioned Docker build/publish path (ADR-0008's explicitly-deferred backlog item
 - CI workflow not exercised by an actual tag push/GitHub Actions run.
 - No real console_script/node launch until VDA-002/VDA-005 merge and `setup.py`'s `entry_points`
   are filled in — this task's `ENTRYPOINT` must be updated alongside that.
+## 2026-07-05 (local time, timezone unspecified) — Claude (VDA-012, worktree feature/VDA-012-gazebo-live-spawn-runbook)
+
+**Objective**: Third of three tasks (after VDA-010, VDA-011) the user asked to run directly in this
+session. Unlike the previous 11 tasks, PB-010 (spawn TurtleBot3 Waffle with Nav2/AMCL in
+`gazebo_warehouse`) needs a real ROS 2/Gazebo/GPU environment, which no prior task in this
+repository's history has had — this task investigates the problem for real rather than writing
+another code package.
+
+**Files created**:
+- `scripts/verify_gazebo_env.sh`
+- `docs/gazebo-live-verification-runbook.md`
+- `tasks/VDA-012-gazebo-live-spawn-runbook.md`
+
+**Files modified**:
+- `adrs/ADR-0011-local-development-environment.md` — added one pointer sentence in Consequences to
+  the new runbook; did not change the ADR's Decision or Status
+- `tasks/README.md` — added the VDA-012 row (required same-operation update)
+- `planning/backlog.md` — PB-010 `Sprint Ready` → `In Sprint`, note updated
+
+**What changed and why — real findings, not assumptions**:
+- Ran `scripts/verify_gazebo_env.sh` in this session. Result: no `colcon`/`ros2`/`gazebo`/`gz` on
+  PATH (consistent with VDA-003's earlier finding), but **Docker Desktop is installed and its
+  daemon is running** in this sandbox (`docker info` shows a `docker-desktop` WSL2 VM, 12 CPUs,
+  3.5 GiB) — this had not been checked/recorded anywhere in this repository before.
+- `docker pull hello-world` succeeded — confirmed Docker Hub registry access from this sandbox.
+- `docker info` lists `Runtimes: runc io.containerd.runc.v2 nvidia` (an nvidia runtime plugin is
+  registered), but running `docker run --rm --gpus all nvidia/cuda:12.4.1-base-ubuntu22.04
+  nvidia-smi` **failed** with `nvidia-container-cli: initialization error: WSL environment detected
+  but no adapters were found`. This is a real, concrete confirmation that ADR-0011's flagged
+  "GPU passthrough... known open problem for PB-010" is genuinely unsolved in at least one
+  realistic dev sandbox (a registered runtime plugin does not imply working GPU passthrough without
+  an actual adapter) — not an assumption carried over from earlier sessions.
+- Attempted a software-rendering (llvmpipe) smoke test (`docker run -e LIBGL_ALWAYS_SOFTWARE=1
+  ubuntu:22.04 ... xvfb-run -a glxinfo -B`) but it did not complete within this session's time
+  budget (timed out during `apt-get install`). Documented in the runbook as an explicit open item,
+  not claimed as passing or failing — avoided guessing the result.
+- Wrote `docs/gazebo-live-verification-runbook.md` with concrete, ordered steps for someone with a
+  real ROS 2 Humble + Gazebo host to actually perform the spawn/AMCL/Nav2 verification, plus a
+  tradeoff table (NVIDIA passthrough vs. llvmpipe software rendering vs. headless `gzserver` vs.
+  Xvfb) and a recommendation split by use case (CI: headless `gzserver` + llvmpipe fallback; live
+  demo: real GPU where available, since this session's own sandbox could not do GPU passthrough).
+
+**Key decisions/assumptions**:
+- Did not attempt to pull the full `osrf/ros:humble-desktop-full` image (multi-gigabyte) or actually
+  run Gazebo in this session — scoped the real, bounded experiments to what fit the time budget
+  (registry reachability, GPU passthrough, a software-rendering smoke test) rather than attempting
+  and possibly failing/timing out on the full stack.
+- Added only a one-sentence pointer to ADR-0011 rather than reopening/editing its Decision, since
+  ADRs record accepted decisions and this task's findings support (don't change) that ADR's stated
+  "known open problem" framing.
+
+**Validation performed**:
+- `bash scripts/verify_gazebo_env.sh` executed for real in this session; output captured above and
+  in the runbook.
+- `docker pull hello-world`, `docker info`, and `docker run --rm --gpus all
+  nvidia/cuda:12.4.1-base-ubuntu22.04 nvidia-smi` all executed for real; exact output/error text
+  quoted in the runbook rather than paraphrased.
+- Checked `/bug` per the mandatory protocol — the GPU passthrough failure is an environment
+  limitation of this sandbox, not a defect in this repository's product code or in a robot/adapter
+  under test, so no bug report was filed.
+
+**Remaining work / blockers**:
+- The actual live spawn/AMCL/Nav2 run has not been performed anywhere in this repository's history
+  — needs a real ROS 2 Humble + Gazebo host (native, or a container host with either a real GPU or
+  enough time to pull the multi-gigabyte desktop image).
+- The software-rendering smoke test needs to be rerun without a tight time budget to get a real
+  pass/fail answer before committing to it as the CI recommendation.
 - Not committed — left for the user to review in this worktree before deciding whether/how to
   commit.
 

@@ -34,4 +34,7 @@ ahead of time. See [docs/local-dev-setup.md](../docs/local-dev-setup.md) for cur
 - `docker/mosquitto/mosquitto.conf` pins the broker to unauthenticated local access; must be
   revisited together with `PB-009` (secured MQTT transport) if that backlog item is picked up.
 - Gazebo/ROS 2 typically needs GPU passthrough or software rendering to run inside Docker — this
-  is a known open problem for `PB-010` (spawn TurtleBot3 Waffle), not solved by this ADR.
+  is a known open problem for `PB-010` (spawn TurtleBot3 Waffle), not solved by this ADR. See
+  [docs/gazebo-live-verification-runbook.md](../docs/gazebo-live-verification-runbook.md) (VDA-012)
+  for a concrete investigation of this problem, including a real (not hypothetical) confirmation
+  that GPU passthrough fails in at least one Docker Desktop/WSL2 sandbox with no NVIDIA adapter.

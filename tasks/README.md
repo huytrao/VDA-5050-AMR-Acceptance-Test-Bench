@@ -18,6 +18,7 @@ added to the table below in the same operation (see `AGENTS.md` → Task index u
 | VDA-007 | telemetry ingestor (MQTT → Pub/Sub → BigQuery/Storage) | Review | sprint-1 | Backlog item PB-006; branch `feature/VDA-007-telemetry-ingestor`; ROS 2 subscription gap flagged for Test Bench Owner decision |
 | VDA-008 | report generator (AcceptanceReport model + Markdown/HTML renderers) | Review | sprint-1 | Backlog item PB-007; branch `feature/VDA-008-report-generator`; does not call `gate_evaluator` itself (renders already-computed outcomes) |
 | VDA-009 | robot_adapter container build/publish | Review | sprint-1 | Backlog item PB-008; branch `feature/VDA-009-robot-adapter-container`; Dockerfile build genuinely verified with real `docker build`/`docker run`/`docker compose` in this environment |
+| VDA-012 | Gazebo live spawn/Nav2/AMCL verification runbook | Review | sprint-1 | Backlog item PB-010; branch `feature/VDA-012-gazebo-live-spawn-runbook`; investigation + runbook, live run not yet performed |
 | VDA-013 | T02 state_message_validity conformance validator | Review | sprint-1 | Backlog item PB-004; branch `feature/VDA-013-t02-state-message-validity`; completes PB-004 alongside VDA-004/VDA-010 |
 
 See `planning/sprints/sprint-1.md` for the remaining planned first tasks — create each task file
