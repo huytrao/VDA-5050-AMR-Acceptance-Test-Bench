@@ -19,9 +19,8 @@ setup(
     tests_require=['pytest'],
     entry_points={
         'console_scripts': [
-            # Registered once the nodes are implemented (see tasks VDA-002 / VDA-005):
-            # 'vda5050_to_ros2_node = vda5050_to_ros2.node:main',
-            # 'ros2_to_vda5050_node = ros2_to_vda5050.node:main',
+            # vda5050_to_ros2 is owned by VDA-002.
+            'ros2_to_vda5050_node = ros2_to_vda5050.node:main',
         ],
     },
 )

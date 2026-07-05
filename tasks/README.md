@@ -7,6 +7,4 @@ added to the table below in the same operation (see `AGENTS.md` → Task index u
 
 | ID | Title | Status | Sprint | Notes |
 | --- | --- | --- | --- | --- |
-
-No task files have been created yet. See `planning/sprints/sprint-1.md` for the planned first
-tasks (VDA-001 through VDA-004) — create each task file when it is actually picked up.
+| VDA-005 | ROS 2 to VDA 5050 state publisher | Review | Unscheduled | Backlog PB-002; reverse adapter path for T02/T03/T04/T06 |

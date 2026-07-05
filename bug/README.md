@@ -8,5 +8,7 @@ add a row here in the same operation.
 
 | ID | Title | Status | Related test case |
 | --- | --- | --- | --- |
+| BUG-002 | ros2_to_vda5050 node crashes with TypeError when logging invalid MQTT messages | Confirmed | T02/T03/T04 (adapter-side publisher) |
 
-No bugs have been reported yet.
+Note: BUG-001 is allocated on another working copy (slide.html scroll defect, uncommitted on
+`main`); the next free ID here is BUG-003.
