@@ -8,7 +8,7 @@ end to end.
 | Task | Backlog item | Status |
 | --- | --- | --- |
 | VDA-001: order_sender publishes a valid Order over MQTT | PB-001 | Todo |
-| VDA-002: robot_adapter translates Order → ROS 2 nav goal | PB-002 | Todo |
+| VDA-002: robot_adapter translates Order → ROS 2 nav goal | PB-002 | Done |
 | VDA-003: minimal Gazebo warehouse world (waypoints A/B/C) | PB-003 | Todo |
 | VDA-004: T01 order_schema_validity conformance check | PB-004 | Todo |
 
