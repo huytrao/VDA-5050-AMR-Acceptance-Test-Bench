@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AMR Acceptance Report — {{ report.robot_id }}</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #ffffff;
+    --fg: #1a1a1a;
+    --muted: #666666;
+    --border: #dddddd;
+    --pass: #1a7f37;
+    --fail: #b3261e;
+    --pass-bg: #e8f5e9;
+    --fail-bg: #fdecea;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14161a;
+      --fg: #eaeaea;
+      --muted: #a0a0a0;
+      --border: #3a3d42;
+      --pass-bg: #123a20;
+      --fail-bg: #3a1614;
+    }
+  }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--fg);
+    max-width: 900px;
+    margin: 2rem auto;
+    padding: 0 1rem;
+    line-height: 1.5;
+  }
+  h1 { margin-bottom: 0.25rem; }
+  .meta { color: var(--muted); margin-bottom: 1.5rem; }
+  .meta dt { font-weight: 600; display: inline; }
+  .banner {
+    display: inline-block;
+    padding: 0.5rem 1.25rem;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+  .banner.pass { background: var(--pass-bg); color: var(--pass); }
+  .banner.fail { background: var(--fail-bg); color: var(--fail); }
+  table { border-collapse: collapse; width: 100%; margin-bottom: 1.5rem; }
+  th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--border); }
+  tr.pass td.status { color: var(--pass); font-weight: 600; }
+  tr.fail td.status { color: var(--fail); font-weight: 600; }
+  .timeline { list-style: none; padding: 0; margin: 0 0 1.5rem; font-size: 0.9rem; }
+  .timeline li { padding: 0.15rem 0; border-bottom: 1px dotted var(--border); }
+  .timeline .t { color: var(--muted); display: inline-block; width: 11rem; }
+  .connection-bar { display: flex; height: 1.5rem; border-radius: 4px; overflow: hidden; margin-bottom: 0.5rem; }
+  .connection-bar span { display: block; }
+  .seg-ONLINE { background: var(--pass-bg); }
+  .seg-CONNECTION_BROKEN { background: var(--fail-bg); }
+  .seg-OFFLINE, .seg-HIBERNATING { background: var(--border); }
+  .legend { font-size: 0.85rem; color: var(--muted); }
+  section { margin-bottom: 2rem; }
+</style>
+</head>
+<body>
+  <h1>AMR Acceptance Report</h1>
+  <dl class="meta">
+    <div><dt>Standard:</dt> {{ report.standard }}</div>
+    <div><dt>Robot:</dt> {{ report.robot_id }} ({{ report.reference_platform }})</div>
+    <div><dt>Software version:</dt> {{ report.software_version }}</div>
+    <div><dt>Test environment:</dt> {{ report.test_environment }}</div>
+    <div><dt>Cloud backend:</dt> {{ report.cloud_backend }}</div>
+  </dl>
+
+  <div class="banner {{ 'pass' if report.decision == 'PASS' else 'fail' }}">
+    {{ report.decision }}
+    {% if report.decision == "FAIL" %}— rollback target: {{ report.rollback_target }}{% endif %}
+  </div>
+
+  <section>
+    <h2>Test case summary (T01–T09)</h2>
+    <table>
+      <thead><tr><th>Test case</th><th>Rules</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for test_case in test_case_summaries %}
+        <tr class="{{ 'pass' if test_case.passed else 'fail' }}">
+          <td>{{ test_case.name }}</td>
+          <td>{{ test_case.rule_ids | join(', ') }}</td>
+          <td class="status">{{ 'PASS' if test_case.passed else 'FAIL' }}</td>
+        </tr>
+        {% if test_case.failures %}
+        <tr class="{{ 'pass' if test_case.passed else 'fail' }}">
+          <td></td>
+          <td colspan="2">
+            <ul class="legend">
+            {% for failure in test_case.failures %}
+              <li><strong>{{ failure.rule_id }}</strong>: {{ failure.description }} — {{ failure.evidence }}</li>
+            {% endfor %}
+            </ul>
+          </td>
+        </tr>
+        {% endif %}
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  {% if connection_segments %}
+  <section>
+    <h2>Connection-loss / recovery (T03)</h2>
+    <div class="connection-bar">
+      {% for segment in connection_segments %}
+      <span class="seg-{{ segment.state }}" style="width: {{ segment.width_percent }}%" title="{{ segment.state }} for {{ segment.duration_seconds }}s starting {{ segment.observed_at }}"></span>
+      {% endfor %}
+    </div>
+    <div class="legend">ONLINE (green) / CONNECTION_BROKEN (red) / OFFLINE, HIBERNATING (grey), proportional to observed duration</div>
+  </section>
+  {% endif %}
+
+  <section>
+    <h2>Telemetry timeline</h2>
+    {% if telemetry_events %}
+    <ul class="timeline">
+      {% for event in telemetry_events %}
+      <li><span class="t">{{ event.observed_at }}</span> [{{ event.source }}] {{ event.topic }}</li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="legend">No telemetry events recorded for this run.</p>
+    {% endif %}
+  </section>
+</body>
+</html>
