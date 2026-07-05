@@ -8,5 +8,4 @@ add a row here in the same operation.
 
 | ID | Title | Status | Related test case |
 | --- | --- | --- | --- |
-
-No bugs have been reported yet.
+| BUG-001 | slide deck cannot scroll | Confirmed | N/A - presentation artifact |
