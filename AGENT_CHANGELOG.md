@@ -6,6 +6,65 @@ full logging protocol.
 
 ---
 
+## 2026-07-05 (local time, timezone unspecified) — Claude (VDA-011, worktree feature/VDA-011-mission-runner)
+
+**Objective**: Second of three tasks (VDA-010, VDA-011, VDA-012) the user asked to run directly in
+this session after the previous batch (VDA-006..009). This one covers the mission-tier judgment
+logic (T03, T05, T06).
+
+**Files created**:
+- `test_controller/scenario_runner/mission_runner.py`
+- `test_controller/scenario_runner/tests/__init__.py`, `test_mission_runner.py`
+- `tasks/VDA-011-mission-runner.md`
+
+**Files modified**:
+- `tasks/README.md` — added the VDA-011 row (required same-operation update)
+- `planning/backlog.md` — PB-005 `Refined` → `In Sprint`, note updated
+
+**What changed and why**:
+- Implemented `evaluate_normal_mission` (T05), `evaluate_blocked_path` (T06), and
+  `validate_connection_recovery` (T03, matching the exact signature named in
+  `specs/api-contracts.md`) as pure judgment functions over already-observed State/Connection
+  message sequences — not live orchestration. There is no ROS 2/Gazebo/MQTT toolchain in this
+  environment (reconfirmed from VDA-003's findings), so sending real orders and driving a real
+  scenario is out of scope and documented as a follow-up in the task file.
+- Read the scenario/waypoint YAML files VDA-003 delivered
+  (`ros2_ws/src/simulation/scenarios/{normal_mission,blocked_path}.yaml`,
+  `gazebo_warehouse/config/waypoints.yaml`) from VDA-003's own worktree, since that branch is not
+  yet merged into `main` (which this branch forked from) — read-only, no files in that worktree
+  were touched.
+- **Had to invent a convention that doesn't otherwise exist**: VDA 5050's `State` schema has no
+  standard "blocked" signal, only a free-text `errors[].errorType`. Defined
+  `BLOCKED_PATH_ERROR_TYPE = "obstacleBlockingPath"` as the value `ros2_to_vda5050` (VDA-005, a
+  different in-progress branch) should emit when `/scan` detects an obstacle on the path — without
+  it, T06 cannot be judged from a State message at all. Flagged explicitly in the task file's Scope
+  section as a coordination point VDA-005 needs to pick up, not left as an implicit assumption.
+- `OPS-003`'s 10-second reconnect threshold is duplicated as a documented default
+  (`DEFAULT_RECONNECT_THRESHOLD_SECONDS`) rather than imported from `cloud/gate_evaluator`, since
+  `test_controller` and `cloud` are separate packages per ADR-0010.
+
+**Key decisions/assumptions**:
+- `ValidationResult` is defined locally again (third copy, after VDA-010's two) rather than in a
+  shared module, for the same reason as VDA-010: avoid a shared-file conflict with VDA-004/VDA-010
+  on the same `test_controller/scenario_runner` package. All three copies are near-identical and
+  trivial to consolidate once every scenario_runner branch merges.
+- T05's "route fully consumed" check uses `nodeStates`/`edgeStates` presence as the completion
+  signal (empty after the mission finishes) rather than any manufacturer-specific "arrived" flag,
+  since the VDA 5050 State schema doesn't define one - nodeStates/edgeStates are the standard,
+  schema-defined arrays for this.
+
+**Validation performed**:
+- `pytest test_controller/scenario_runner/tests -q` → 14 passed. Genuine execution (plain Python,
+  no ROS 2/Gazebo dependency).
+
+**Remaining work / blockers**:
+- Not wired into a real scenario run (needs VDA-001, VDA-003, VDA-005 merged and a real ROS
+  2/Gazebo/MQTT stack).
+- `BLOCKED_PATH_ERROR_TYPE = "obstacleBlockingPath"` needs to be confirmed/adopted by whoever
+  finishes VDA-005 — currently only documented here, not yet cross-referenced from that branch.
+- Not committed — left for the user to review in this worktree before deciding whether/how to
+  commit.
+
 ## 2026-07-05 17:16:34 +07:00 - Codex
 
 **Objective**: User asked for a complete visual `slide.html` presentation explaining the project
