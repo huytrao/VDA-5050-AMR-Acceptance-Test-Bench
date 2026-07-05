@@ -28,6 +28,7 @@ CONNECTION_BROKEN = "CONNECTION_BROKEN"
 OPERATING_MODE_STARTUP = "STARTUP"
 OPERATING_MODE_AUTOMATIC = "AUTOMATIC"
 
-ERROR_TYPE_BLOCKED_PATH = "blocked_path"
+# Canonical value defined by scenario_runner/mission_runner.py (VDA-011); see BUG-003.
+ERROR_TYPE_BLOCKED_PATH = "obstacleBlockingPath"
 ERROR_LEVEL_WARNING = "WARNING"
 
