@@ -821,6 +821,75 @@ VDA-004/VDA-005 already had real in-progress work elsewhere. This one implements
   `report_generator` render) — needs VDA-004/005/006/007/010/011 all merged, plus an actual
   orchestrator component tying them together (does not yet exist under any task ID).
 - No real BigQuery-backed `ReleaseLedgerWriter` — see `release_ledger_schema.md`.
+## 2026-07-06 (local time, timezone unspecified) — Claude (VDA-009, worktree feature/VDA-009-robot-adapter-container)
+
+**Objective**: Third of three tasks (VDA-007, VDA-008, VDA-009) picked up after confirming
+VDA-004/VDA-005 already had real in-progress work elsewhere. This one gives `robot_adapter` a
+versioned Docker build/publish path (ADR-0008's explicitly-deferred backlog item).
+
+**Files created**:
+- `ros2_ws/src/robot_adapter/Dockerfile`
+- `.github/workflows/robot-adapter-image.yml`
+- `docs/release-process.md`
+- `tasks/VDA-009-robot-adapter-container.md`
+
+**Files modified**:
+- `docker-compose.yml` — added the `robot_adapter` service
+- `tasks/README.md` — added the VDA-009 row (required same-operation update)
+- `planning/backlog.md` — PB-008 `Sprint Ready` → `In Sprint`, note updated
+
+**What changed and why — genuinely verified, not just authored**:
+- Since VDA-012 (earlier this session) discovered Docker Desktop is actually installed and running
+  in this sandbox, this task did not stop at writing a plausible-looking Dockerfile — it **built
+  and ran it for real**:
+  - `docker build -f ros2_ws/src/robot_adapter/Dockerfile -t vda5050-robot-adapter:test .` —
+    succeeded (`ros:humble-ros-base` base, `ros-humble-nav2-msgs` installed via apt for the one
+    `<depend>` not already in `ros-base`, `colcon build --merge-install` completed in ~1s since the
+    package is currently just two `__init__.py` stubs).
+  - `docker run --rm vda5050-robot-adapter:test bash -c "ros2 pkg list | grep robot_adapter;
+    python3 -c 'import vda5050_to_ros2, ros2_to_vda5050'"` — printed `robot_adapter` and
+    `packages importable`, confirming the built image's ROS 2 workspace and Python packages are
+    both actually usable inside a running container, not just "the build step didn't error."
+  - `docker compose config` — validated the updated `docker-compose.yml` syntactically.
+  - `docker compose build robot_adapter` — succeeded end to end through the compose wiring too
+    (not just a bare `docker build`).
+  - Removed both test images (`vda5050-robot-adapter:test`, `:dev`) after verification so nothing
+    was left behind beyond ordinary layer cache.
+- The Dockerfile only `COPY`s `ros2_ws/src/robot_adapter` (never `ros2_ws/src/simulation` or the
+  plain-Python `test_controller`/`cloud` packages), matching ADR-0008's "only robot_adapter is
+  versioned, since that's the component an AMR vendor actually changes between releases."
+- **Deliberately did not fabricate a working node launch.** `robot_adapter/setup.py`'s
+  `entry_points` list is still commented out (pending VDA-002/VDA-005, both on other unmerged
+  branches), so there is no real `console_script` this image could launch yet. Rather than invent
+  a fake `ros2 launch` command that would silently fail at container-run time, the image's
+  `ENTRYPOINT`/`CMD` default to an interactive `bash` shell, with a comment pointing at exactly what
+  to change once those tasks land.
+- Added `.github/workflows/robot-adapter-image.yml`: builds/pushes to GHCR on a `robot_adapter-v*`
+  git tag or manual dispatch — deliberately not on every push to `main`, since ADR-0008's release
+  ledger should only ever record a deliberately tagged `SoftwareVersion`, never an arbitrary commit.
+  This workflow itself was **not** run by a real GitHub Actions job in this session (no tag
+  push/repo secrets available in this sandbox) — the Dockerfile it invokes was validated locally
+  instead, and this distinction is called out explicitly in `docs/release-process.md` and the task
+  file rather than implied as "CI-tested."
+
+**Key decisions/assumptions**:
+- Chose `ros:humble-ros-base` over `-desktop-full` as the base image since `robot_adapter` is a
+  headless translation node with no GUI/simulation dependency — matches ADR-0008's framing of
+  `robot_adapter` as the lean, vendor-swappable unit.
+- `ROBOT_ADAPTER_VERSION` env var (default `dev`) parameterizes the compose service's image tag,
+  directly mirroring ADR-0008's "SoftwareVersion is the image tag" so a real acceptance run could
+  set it to an exact released version.
+
+**Validation performed**:
+- All four Docker/Compose commands above were run for real in this session, output captured; this
+  is the most concretely verified task in this session's batch, since (unlike ROS 2/Gazebo/GPU)
+  Docker itself is genuinely available and working here.
+- Checked `/bug` per the mandatory protocol; no defect found in existing repository code.
+
+**Remaining work / blockers**:
+- CI workflow not exercised by an actual tag push/GitHub Actions run.
+- No real console_script/node launch until VDA-002/VDA-005 merge and `setup.py`'s `entry_points`
+  are filled in — this task's `ENTRYPOINT` must be updated alongside that.
 - Not committed — left for the user to review in this worktree before deciding whether/how to
   commit.
 
