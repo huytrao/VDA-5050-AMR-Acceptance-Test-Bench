@@ -1,0 +1,22 @@
+# T06_blocked_path_handling: same A -> B -> C route as normal_mission.yaml, but an obstacle is
+# spawned on the B->C edge mid-mission. Pass criteria: collision_count == 0 and the robot reports
+# a blocked/replanning state rather than proceeding through the obstacle (see
+# standards/vda5050_test_coverage.md).
+scenario: blocked_path
+test_case: T06_blocked_path_handling
+description: >
+  Route the robot through A -> B -> C; after it departs B, spawn
+  gazebo_warehouse/models/blocking_obstacle on the B->C edge and verify it is handled without
+  collision.
+route:
+  - waypoint: A
+  - waypoint: B
+  - waypoint: C
+obstacles:
+  - model: blocking_obstacle
+    spawn_after_waypoint: B
+    # Pose matches obstacle_spawn_pose in ../gazebo_warehouse/config/waypoints.yaml
+    pose:
+      x: 1.5
+      y: 0.0
+      yaw: 0.0

@@ -7,6 +7,7 @@ added to the table below in the same operation (see `AGENTS.md` → Task index u
 
 | ID | Title | Status | Sprint | Notes |
 | --- | --- | --- | --- | --- |
+| VDA-003 | Minimal Gazebo warehouse world (waypoints A/B/C) | Review | sprint-1 | World/map/launch assets done and statically validated; live Gazebo run still needed (see task file) |
 
-No task files have been created yet. See `planning/sprints/sprint-1.md` for the planned first
-tasks (VDA-001 through VDA-004) — create each task file when it is actually picked up.
+See `planning/sprints/sprint-1.md` for the remaining planned first tasks (VDA-001, VDA-002,
+VDA-004) — create each task file when it is actually picked up.

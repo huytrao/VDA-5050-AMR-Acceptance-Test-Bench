@@ -1,0 +1,13 @@
+# T05_normal_mission_acceptance: route A -> B -> C with no obstacles.
+# Consumed by test_controller/scenario_runner, which resolves each `waypoint` name against
+# ../gazebo_warehouse/config/waypoints.yaml to build the Order's nodes/edges.
+scenario: normal_mission
+test_case: T05_normal_mission_acceptance
+description: >
+  Send an order routing the robot through waypoints A -> B -> C. Pass criteria: robot reaches C,
+  all node/edge states reported complete, no errors (see standards/vda5050_test_coverage.md).
+route:
+  - waypoint: A
+  - waypoint: B
+  - waypoint: C
+obstacles: []

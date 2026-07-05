@@ -1,3 +1,6 @@
+import os
+from glob import glob
+
 from setuptools import setup
 
 package_name = 'simulation'
@@ -9,11 +12,18 @@ setup(
     data_files=[
         ('share/ament_index/resource_index/packages', ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
-        # World/launch/scenario assets are installed as they're added under
-        # gazebo_warehouse/ and scenarios/ (see tasks VDA-003 and later):
-        # (os.path.join('share', package_name, 'worlds'), glob('gazebo_warehouse/worlds/*.world')),
-        # (os.path.join('share', package_name, 'launch'), glob('gazebo_warehouse/launch/*.py')),
-        # (os.path.join('share', package_name, 'scenarios'), glob('scenarios/*.yaml')),
+        (os.path.join('share', package_name, 'worlds'),
+            glob('gazebo_warehouse/worlds/*.world')),
+        (os.path.join('share', package_name, 'models', 'blocking_obstacle'),
+            glob('gazebo_warehouse/models/blocking_obstacle/*')),
+        (os.path.join('share', package_name, 'config'),
+            glob('gazebo_warehouse/config/*.yaml')),
+        (os.path.join('share', package_name, 'maps'),
+            glob('gazebo_warehouse/maps/*')),
+        (os.path.join('share', package_name, 'launch'),
+            glob('gazebo_warehouse/launch/*.launch.py')),
+        (os.path.join('share', package_name, 'scenarios'),
+            glob('scenarios/*.yaml')),
     ],
     install_requires=['setuptools'],
     zip_safe=True,

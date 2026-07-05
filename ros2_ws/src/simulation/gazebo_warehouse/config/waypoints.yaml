@@ -1,0 +1,28 @@
+# Named waypoints for T05_normal_mission_acceptance and T06_blocked_path_handling.
+# Poses are in the map/world frame (must match the marker poses in
+# ../worlds/warehouse.world and the map origin in ../maps/warehouse.yaml).
+#
+# Consumed by:
+# - test_controller/scenario_runner, to build Order nodes with these named stations
+# - ros2_ws/src/robot_adapter/vda5050_to_ros2, to resolve a node's target into a
+#   NavigateToPose goal pose (see ADR-0009)
+waypoints:
+  A:
+    x: -3.0
+    y: -2.0
+    yaw: 0.0
+  B:
+    x: 0.0
+    y: 2.0
+    yaw: 1.5708
+  C:
+    x: 3.0
+    y: -2.0
+    yaw: 3.1416
+
+# Pose at which scenarios/blocked_path.yaml spawns models/blocking_obstacle - placed on the
+# direct route between B and C.
+obstacle_spawn_pose:
+  x: 1.5
+  y: 0.0
+  yaw: 0.0
