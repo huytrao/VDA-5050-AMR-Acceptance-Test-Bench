@@ -37,6 +37,17 @@ implementation, not here — this note exists so the next implementer doesn't lo
 rediscovering it. Track upgrading past this (e.g. re-vendoring from a later patch tag if VDA fixes
 it) as a backlog item once one exists.
 
+## Known upstream defect: `typeSpecification.required` field name mismatch
+
+`factsheet.schema.json`'s `typeSpecification.required` array names a field `mobileRobotKinematic`
+(singular), but `typeSpecification.properties` only defines `mobileRobotKinematics` (plural). A
+factsheet that only sets the documented `mobileRobotKinematics` property fails schema validation
+on the misspelled `required` entry unless it also sets a literal `mobileRobotKinematic` key. This
+was discovered while implementing T04 (`test_controller/scenario_runner/factsheet_validator.py`,
+VDA-006/VDA-010) test fixtures. Per the same rule as the trailing-comma defect above, do not
+hand-edit the vendored file — any code/tests building a Factsheet message should set both keys
+until this is fixed upstream (or a later vendored tag corrects it).
+
 ## Updating
 
 To pull a newer schema revision: replace these files from the corresponding tag in

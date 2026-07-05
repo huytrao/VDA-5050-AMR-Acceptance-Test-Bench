@@ -12,6 +12,7 @@ added to the table below in the same operation (see `AGENTS.md` → Task index u
 | VDA-003 | Minimal Gazebo warehouse world (waypoints A/B/C) | Review | sprint-1 | World/map/launch assets done and statically validated; live Gazebo run still needed (see task file) |
 | VDA-004 | T01 order_schema_validity conformance check | Review | sprint-1 | Backlog item PB-004 |
 | VDA-005 | ROS 2 to VDA 5050 state publisher | Review | Unscheduled | Backlog PB-002; reverse adapter path for T02/T03/T04/T06 |
+| VDA-010 | T04/T07 conformance validators (factsheet + stale order) | Review | sprint-1 | Backlog item PB-004; branch `feature/VDA-010-factsheet-stale-order-conformance`; T02 deferred to a follow-up task |
 
 See `planning/sprints/sprint-1.md` for the remaining planned first tasks — create each task file
 when it is actually picked up.

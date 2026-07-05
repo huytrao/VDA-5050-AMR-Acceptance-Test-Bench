@@ -420,6 +420,67 @@ State message (limitation recorded in the task file). `validate_connection_recov
 follow-up: unify duplicated schema-loader/constants modules between order_sender and
 scenario_runner. No new `/bug` entry: no product defect found (the order-schema trailing-comma
 issue is the already-documented upstream artifact).
+## 2026-07-05 (local time, timezone unspecified) — Claude (VDA-010, worktree feature/VDA-010-factsheet-stale-order-conformance)
+
+**Objective**: User asked for more parallel task batches after VDA-006/007/008/009. This task
+(T04/T07 conformance validators) and its siblings VDA-011 (mission runner) and VDA-012 (Gazebo live
+verification runbook) were identified as the next batch, then the user asked to run all three
+directly in this session rather than across separate tabs.
+
+**Files created**:
+- `test_controller/scenario_runner/factsheet_validator.py`, `stale_order_validator.py`
+- `test_controller/scenario_runner/tests/__init__.py`, `test_factsheet_validator.py`,
+  `test_stale_order_validator.py`
+- `tasks/VDA-010-factsheet-stale-order-conformance.md`
+
+**Files modified**:
+- `specs/schemas/vda5050-3.0.0/README.md` — added a new "Known upstream defect" note (see below)
+- `tasks/README.md` — added the VDA-010 row (required same-operation update)
+
+**What changed and why**:
+- Implemented T04 (`validate_factsheet`) and T07 (`validate_stale_order_rejected`) per
+  `specs/api-contracts.md` and `standards/vda5050_test_coverage.md`. T02 was deliberately NOT
+  implemented here even though it is part of the same PB-004 backlog item: it reuses VDA-004's
+  `validate_state_message` output directly, and VDA-004 (T01) is being implemented in parallel on
+  `test_controller/scenario_runner` in a sibling worktree — picking up T02 here too would recreate
+  the exact file-conflict risk this task was scoped to avoid. Documented as an explicit deferral in
+  the task file, not a silent gap.
+- `factsheet_validator.py` ports (does not import) the trailing-comma-tolerant schema loader from
+  `order_sender.schema_loader`, because `order_sender`'s real implementation lives on the unmerged
+  `feature/VDA-001-order-sender-mqtt-publisher` branch, not on `main` (which this branch forked
+  from). Documented in the module docstring as intentional duplication to be consolidated once both
+  branches merge.
+- **Discovered a real upstream schema defect while building the T04 test fixture**: the vendored
+  `factsheet.schema.json`'s `typeSpecification.required` array names a field
+  `mobileRobotKinematic` (singular), but `typeSpecification.properties` only defines
+  `mobileRobotKinematics` (plural) — a factsheet built only with the documented (plural) property
+  fails schema validation on the misspelled `required` entry. This is a vendored/external schema
+  issue, not a defect in this repo's own product code, so — following the exact precedent already
+  set for the trailing-comma defect in the same README — it was documented in
+  `specs/schemas/vda5050-3.0.0/README.md` rather than filed as a `/bug` report (per `AGENTS.md`:
+  bug reports are for reproducible defects in product/robot behavior, not upstream spec authoring
+  issues). Checked `/bug` per the mandatory protocol before making this call.
+
+**Key decisions/assumptions**:
+- `ValidationResult` is defined locally in each new validator file (not a shared
+  `scenario_runner/models.py`) specifically to avoid a shared-file merge conflict with VDA-004,
+  which may define its own copy — accepted as a small, trivially-resolvable duplication.
+- Test fixture for a schema-valid Factsheet sets both `mobileRobotKinematic` and
+  `mobileRobotKinematics` to satisfy the schema's `required` list without silently working around
+  the discovered defect.
+
+**Validation performed**:
+- `pytest test_controller/scenario_runner/tests -q` → 8 passed. Genuine execution (plain Python,
+  `jsonschema`, no ROS 2/Gazebo dependency) — not a static approximation.
+- Checked `/bug` (`bug/README.md`) before deciding the schema defect belonged in the schemas README,
+  not a bug report.
+
+**Remaining work / blockers**:
+- T02 (`state_message_validity`) — follow-up task once VDA-004 merges.
+- Not wired into a real MQTT-driven scenario run yet (needs VDA-001 `order_sender` and VDA-005
+  `ros2_to_vda5050` merged); both validators here are exercised with mocked/stubbed messages only.
+- Not committed — left for the user to review in this worktree before deciding whether/how to
+  commit.
 
 ## 2026-07-05 17:16:34 +07:00 - Codex
 
