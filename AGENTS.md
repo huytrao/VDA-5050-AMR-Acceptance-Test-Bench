@@ -57,6 +57,18 @@ Required bug reporting:
 - Do not create bug files for feature requests, refactoring ideas, expected behavior defined by the spec, external service outages with no product defect, or unverified speculation.
 - If repository files are changed to report a bug, include that change in the required `AGENT_CHANGELOG.md` entry.
 
+Required task index update:
+
+- Every time a new task file is created in `/tasks/`, add its row to the "Current Task List"
+  table in `tasks/README.md` in the same operation: `| VDA-NNN | title (English) | Status |
+  Sprint | Notes |`.
+- Never create a task file without updating `tasks/README.md` in that same operation.
+  `tasks/README.md` is the canonical index agents and humans use to discover all tasks — a task
+  file that isn't indexed there does not count as tracked.
+- Whenever a task's status changes (`Todo` → `In Progress` → `Review` → `Done`), update the
+  status in the task file, its row in `tasks/README.md`, and its row in the owning
+  `planning/sprints/sprint-N.md` together, in the same operation.
+
 ## Product
 
 **VDA 5050 AMR Acceptance Test Bench** — a pre-deployment acceptance system for AMR (Autonomous
