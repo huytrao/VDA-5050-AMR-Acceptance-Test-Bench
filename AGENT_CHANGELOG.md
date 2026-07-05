@@ -82,6 +82,61 @@ conflict with the existing "### 3. Task Workflow" section further down `AGENTS.m
 
 **Remaining work / blockers**: None. Documentation-only change.
 
+## 2026-07-05 17:37 +07:00 — Claude
+
+**Objective**: Implement task VDA-001 (backlog PB-001, sprint-1): `test_controller/order_sender`
+builds schema-valid VDA 5050 3.0.0 Order/InstantActions messages and publishes them over MQTT.
+Work done on branch `feature/VDA-001-order-sender-mqtt-publisher` in a dedicated git worktree.
+
+**Files created**:
+- `tasks/VDA-001-order-sender-mqtt-publisher.md` (from `tasks/TEMPLATE.md`)
+- `test_controller/order_sender/constants.py` — shared topic/protocol constants +
+  `build_topic()` (topics defined once per ADR-0007)
+- `test_controller/order_sender/schema_loader.py` — loads the vendored normative schemas; a
+  string-aware trailing-comma stripper tolerates the documented upstream defect in
+  `order.schema.json` (per `specs/schemas/vda5050-3.0.0/README.md`, files not hand-edited)
+- `test_controller/order_sender/message_builder.py` — `MessageBuilder` (header with per-subtopic
+  `headerId` sequencing, `version: 3.0.0`, ISO 8601 UTC timestamp), `OrderSequencer`
+  (`orderUpdateId` 0 for new orders, +1 per update, last-sent queryable, explicit override for
+  T07 stale updates), schema validation of every built message before it can be published
+- `test_controller/order_sender/mqtt_publisher.py` — paho-mqtt (callback API v2) wrapper with
+  injectable client; plaintext per the recorded MQTT-security scope cut (ADR-0002)
+- `test_controller/order_sender/sender.py` — `OrderSender` facade implementing the
+  `specs/api-contracts.md` internal API (`send_order` → orderId, `send_instant_action` →
+  actionId) plus `startPause`/`stopPause`/`cancelOrder` helpers
+- `test_controller/order_sender/tests/{__init__,test_constants,test_schema_loader,test_message_builder,test_mqtt_publisher,test_sender}.py`
+- `.gitignore` (repo had none; the first commit accidentally tracked `__pycache__` bytecode,
+  removed again in the follow-up commit that added this file)
+
+**Files modified**:
+- `test_controller/order_sender/__init__.py` — exports the public API
+- `tasks/README.md` — added the VDA-001 row (same operation as task-file creation)
+- `planning/sprints/sprint-1.md` — sprint status `Planned` → `Active`; VDA-001 row `Todo` →
+  `In Progress` → `Done`
+
+**Key decisions/assumptions**:
+- Scenario definitions are passed to `build_order()` as plain mappings (nodes/edges in VDA 5050
+  shape); YAML loading/schema-validation of scenario files belongs to `scenario_runner`
+  (out of scope here), so no new contract was invented.
+- Trailing-comma handling is a character-scanning stripper (string-literal aware), not a regex,
+  so commas inside schema description strings can never be corrupted; strict `json.loads` is
+  tried first and the stripper only runs on parse failure.
+- InstantActions default `blockingType` to `NONE` — the only value the v3 schema permits.
+- Orders/InstantActions are published non-retained, default QoS 0 (configurable per call).
+- Per the user's explicit instruction, the task/sprint rows were set to `Done` after tests
+  passed rather than waiting for PR merge (deviation from the default task workflow).
+
+**Validation performed**: `python -m pytest order_sender/tests -q` from `test_controller/` —
+40 passed (Python 3.11.9, jsonschema 4.x, paho-mqtt 2.x). Tests validate built messages against
+the real vendored `order.schema.json`/`instantActions.schema.json`, including loading the
+trailing-comma-defective order schema. No live-broker integration test was run (no broker in
+this session; `docker-compose.yml` Mosquitto covers that for manual runs).
+
+**Remaining work / blockers**: Branch not yet pushed/PR'd. No live end-to-end publish against
+Mosquitto yet (needs Docker locally). `scenario_runner` (same PB-001) still unimplemented, as
+are VDA-002–VDA-004. No new `/bug` entries: no product defect was discovered; the schema
+trailing-comma issue is a known, documented upstream artifact per an earlier entry.
+
 ## 2026-07-05 17:26:39 +07:00 - Codex
 
 **Objective**: User reported `slide.html` could not be scrolled and had no visible animation, with
@@ -121,7 +176,6 @@ a screenshot showing the first slide clipped below the viewport.
 **Remaining work / blockers**:
 - Reopen `slide.html` in a browser and confirm wheel/trackpad scrolling plus section reveal
   animations. Once visually confirmed, `BUG-001` can be marked `Resolved` with evidence.
-
 ## 2026-07-05 17:16:34 +07:00 - Codex
 
 **Objective**: User asked for a complete visual `slide.html` presentation explaining the project

@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.venv/
+venv/
+
+# colcon / ROS 2 (ros2_ws build outputs)
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
