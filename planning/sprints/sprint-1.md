@@ -21,6 +21,7 @@ end to end.
 | VDA-012: Gazebo live spawn/Nav2/AMCL verification runbook | PB-010 | Done |
 | VDA-013: T02 state_message_validity validator | PB-004 | Done |
 | VDA-014: gate evaluator and report generator integration | PB-007 | Done |
+| VDA-015: scenario runner gate-check exporter | PB-001 | Done |
 
 VDA-005 through VDA-013 were picked up opportunistically alongside the planned VDA-001..004 as
 independent, non-conflicting workstreams (each in its own worktree/branch; all merged to `main`

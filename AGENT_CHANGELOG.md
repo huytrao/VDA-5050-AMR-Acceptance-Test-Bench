@@ -6,6 +6,51 @@ full logging protocol.
 
 ---
 
+## 2026-07-06 03:11 +07:00 - Codex
+
+**Objective**: Continue implementing sprint/backlog work after VDA-014 by giving
+`test_controller/scenario_runner` a stable way to emit gate-evaluator inputs.
+
+**Files created**:
+- `tasks/VDA-015-scenario-gate-check-exporter.md`
+- `test_controller/scenario_runner/gate_checks.py`
+- `test_controller/scenario_runner/tests/test_gate_checks.py`
+
+**Files modified**:
+- `tasks/README.md`
+- `planning/sprints/sprint-1.md`
+- `test_controller/scenario_runner/__init__.py`
+- `test_controller/scenario_runner/README.md`
+- `AGENT_CHANGELOG.md`
+
+**What changed and why**:
+- Added task VDA-015 and tracked it in the sprint/task indexes because PB-001 still lacked a
+  concrete handoff from scenario results to gate-evaluator input.
+- Added `scenario_runner.gate_checks`, a cloud-independent exporter that centralizes the
+  acceptance check keys from `standards/acceptance_criteria.yaml` and builds the
+  `{"robotId": ..., "checks": {...}}` payload expected by `gate_evaluator.evaluate`.
+- Added conversion helpers for existing boolean validation result objects, the isolated T01 result,
+  and numeric mission metrics such as reconnect time and collision count.
+- Added duplicate check-key rejection so a malformed full-suite aggregation cannot silently
+  overwrite earlier evidence.
+- Exported the new helper API from `scenario_runner.__init__` and documented it in the package
+  README.
+
+**Important decisions/assumptions**:
+- Kept `test_controller` independent from `cloud` per ADR-0010; this module only emits plain data
+  shapes, leaving evaluation and rendering to VDA-014/cloud.
+- Treated live MQTT/ROS 2/Gazebo orchestration and T08/T09 rollback re-run automation as follow-up
+  work, because this task only closes the check-payload export gap.
+
+**Validation performed**:
+- `python -m pytest test_controller\scenario_runner\tests -q` -> 68 passed.
+- `python -m pytest test_controller\scenario_runner\tests cloud\gate_evaluator\tests cloud\report_generator\tests -q` -> 115 passed.
+
+**Remaining work / blockers**:
+- PB-001 still needs a live full-suite runner that collects real observations and feeds these
+  checks into the VDA-014 pipeline.
+- `origin` remote is still gone, so this work is local only unless a remote is added.
+
 ## 2026-07-06 03:06 +07:00 - Codex
 
 **Objective**: User asked to continue implementing open tasks; PB-007 still had the missing

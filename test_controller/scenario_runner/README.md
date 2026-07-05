@@ -12,6 +12,14 @@ Responsibilities:
 - Drive mission scenarios from `ros2_ws/src/simulation/scenarios` and observe outcome (mission tier)
 - Emit per-test results consumed by `cloud/report_generator`
 
+## Gate-check export (VDA-015)
+
+`scenario_runner.gate_checks` converts isolated validator outcomes and numeric mission metrics into
+the `{"robotId": ..., "checks": {...}}` payload consumed by `cloud/gate_evaluator` and the
+VDA-014 report pipeline. It centralizes the check keys from
+`standards/acceptance_criteria.yaml` without importing `cloud`, so the test-controller package stays
+independent.
+
 See [standards/vda5050_test_coverage.md](../../standards/vda5050_test_coverage.md) for the full
 test catalog and [ADR-0003](../../adrs/ADR-0003-testing-acceptance-strategy.md) for the
 conformance-vs-mission tier split.
