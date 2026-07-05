@@ -535,6 +535,59 @@ logic (T03, T05, T06).
   2/Gazebo/MQTT stack).
 - `BLOCKED_PATH_ERROR_TYPE = "obstacleBlockingPath"` needs to be confirmed/adopted by whoever
   finishes VDA-005 — currently only documented here, not yet cross-referenced from that branch.
+## 2026-07-06 (local time, timezone unspecified) — Claude (VDA-013, worktree feature/VDA-013-t02-state-message-validity)
+
+**Objective**: User asked to keep going after the VDA-007/008/009 batch. Surveyed remaining backlog
+and found T02 (`state_message_validity`) was the one conformance-tier test (PB-004) explicitly
+deferred by both VDA-004 (T01) and VDA-010 (T04/T07) as a same-package conflict-avoidance measure —
+picked it up as the next independent, well-scoped piece of still-open work.
+
+**Files created**:
+- `test_controller/scenario_runner/state_message_validator.py`
+- `test_controller/scenario_runner/tests/__init__.py`, `test_state_message_validator.py`
+- `tasks/VDA-013-t02-state-message-validity.md`
+
+**Files modified**:
+- `tasks/README.md` — added the VDA-013 row (required same-operation update)
+- `planning/backlog.md` — PB-004 `Sprint Ready` → `In Sprint`, note updated (all four conformance
+  validators — T01, T02, T04, T07 — now exist across VDA-004/010/013)
+
+**What changed and why**:
+- `validate_state_message(state) -> ValidationResult` matches the literal signature in
+  `specs/api-contracts.md`; `validate_mission_state_messages(states) -> ValidationResult` implements
+  T02's actual pass criteria ("no schema violations for the duration of the mission") by applying
+  the single-message validator across every observed State and failing loud, with one clearly
+  position/`headerId`-attributed error per invalid message, if any fail.
+- **Found a real discrepancy between this repo's own documentation and its own normative schema**:
+  `standards/vda5050_test_coverage.md`'s T02 prose lists `mobileRobotPosition` among the State
+  message's "required fields," but `specs/schemas/vda5050-3.0.0/state.schema.json`'s top-level
+  `required` array does not include it (it's a defined-but-optional property). Followed the
+  normative schema (per `AGENTS.md`'s vendored-schema precedence), not the prose, and documented
+  the discrepancy in the task file rather than silently picking one interpretation without a
+  trace. Not filed as a `/bug` — this is a documentation nuance in the repo's own coverage doc, not
+  a reproducible defect in product code or robot behavior, so it didn't meet the bug-filing bar; a
+  Test Bench Owner should still confirm the prose's intent.
+- Schema loading here is simpler than VDA-010's factsheet loader (`state.schema.json` has no known
+  trailing-comma defect per `specs/schemas/vda5050-3.0.0/README.md`) - plain `json.loads`, no
+  stripping needed; called out explicitly in the module docstring so a future reader doesn't assume
+  the same workaround is needed here.
+
+**Key decisions/assumptions**:
+- `ValidationResult` is defined locally again (same pattern as VDA-010/011, for the same
+  same-package-conflict-avoidance reason) rather than shared.
+- A mission with zero observed State messages is treated as a T02 failure, not a vacuous pass —
+  matches the "for the duration of the mission" wording (no observed duration means nothing was
+  actually checked).
+
+**Validation performed**:
+- `pytest test_controller/scenario_runner/tests -q` → 6 passed. Genuine execution (plain Python,
+  `jsonschema`, no ROS 2/Gazebo dependency).
+- Checked `/bug` per the mandatory protocol before deciding the schema/doc discrepancy didn't meet
+  the bug-filing bar.
+
+**Remaining work / blockers**:
+- Not wired into a real MQTT-driven scenario run (needs VDA-001/VDA-005 merged).
+- The `mobileRobotPosition` discrepancy noted above should get a Test Bench Owner look.
 - Not committed — left for the user to review in this worktree before deciding whether/how to
   commit.
 
