@@ -33,14 +33,29 @@ pip install -e test_controller[dev]
 pip install -e cloud[dev]
 ```
 
-## 4. Run a scenario
+## 4. Run the Gazebo warehouse simulation (with GUI)
 
-Not yet implemented — see `planning/sprints/sprint-1.md` for the first tasks
-(`VDA-001`–`VDA-004`) that build toward this.
+```sh
+docker compose up gazebo_sim
+```
+
+- Opens the Gazebo GUI with the VDA-003 warehouse world (waypoints A/B/C) and a TurtleBot3
+  Waffle spawned at waypoint A. Nav2/AMCL come up too by default; set `GAZEBO_USE_NAV2=false`
+  for a lighter world-plus-robot-only run.
+- **Windows 11 + Docker Desktop**: the GUI displays through the WSLg X11 socket
+  (`/run/desktop/mnt/host/wslg/.X11-unix`, already wired in `docker-compose.yml`) — no X server
+  install needed. Rendering is CPU-only (llvmpipe), so expect a modest frame rate.
+- **Linux host**: change the X11 volume to `/tmp/.X11-unix:/tmp/.X11-unix` and run
+  `xhost +local:` first.
+- First start builds the colcon workspace inside the container (into `ros2_ws/build|install|log`,
+  gitignored) and the image build downloads several GB (`osrf/ros:humble-desktop-full` + Nav2 +
+  TurtleBot3 packages).
+
+See `docs/gazebo-live-verification-runbook.md` for the full T05/T06 live verification steps and
+the GPU/software-rendering background.
 
 ## Roadmap
 
-`docker-compose.yml` currently only runs the MQTT broker. The Gazebo/ROS 2 simulation and cloud
-services will be added to it as those components are implemented (see `planning/backlog.md` →
-PB-002, PB-003, PB-006, PB-010). Running Gazebo inside Docker will need GPU passthrough or software
-rendering set up as part of PB-010 — not solved yet.
+`docker-compose.yml` runs the MQTT broker, the `robot_adapter` build, and the Gazebo simulation.
+Cloud services will be added as those components are implemented (see `planning/backlog.md` →
+PB-006, PB-007).

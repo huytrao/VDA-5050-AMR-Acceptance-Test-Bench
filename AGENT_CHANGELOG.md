@@ -6,6 +6,59 @@ full logging protocol.
 
 ---
 
+## 2026-07-06 02:04 +07:00 - Codex
+
+**Objective**: User asked to continue coding after the previous session stopped while pulling the
+`osrf/ros:humble-desktop-full` image, with the remaining immediate work being to make the VDA-003
+Gazebo warehouse simulation runnable from Docker Compose instead of leaving VDA-012 as a runbook
+only.
+
+**Files created**:
+- `docker/gazebo-sim/Dockerfile`
+- `docker/gazebo-sim/entrypoint.sh`
+
+**Files modified**:
+- `docker-compose.yml`
+- `docs/local-dev-setup.md`
+- `AGENT_CHANGELOG.md`
+
+**What changed and why**:
+- Added a `gazebo_sim` Compose service that builds a ROS 2 Humble/Gazebo image, bind-mounts
+  `ros2_ws`, uses Docker Desktop's WSLg X11 socket for the GUI on Windows, and launches
+  `simulation warehouse_bringup.launch.py`.
+- Added a Gazebo image with TurtleBot3, Gazebo ROS, Nav2, `colcon`, `nav2_msgs`, and `paho-mqtt`
+  dependencies so the mounted `ros2_ws` can build both the `simulation` and `robot_adapter`
+  packages before launch.
+- Added an entrypoint that sources ROS, builds the mounted workspace on first run, then sources the
+  overlay and executes the requested launch command.
+- Updated local setup docs with `docker compose up gazebo_sim`, Windows WSLg notes, Linux X11
+  adjustment notes, and first-run build expectations.
+
+**Important decisions/assumptions**:
+- Kept this as a development/demo service, not a claim that T05/T06 have been fully executed live.
+  The container build and workspace package discovery were validated; a full Gazebo GUI/Nav2
+  mission still depends on the host display/runtime working during an interactive run.
+- Used software rendering (`LIBGL_ALWAYS_SOFTWARE=1`) in the image per the VDA-012 investigation
+  and ADR-0011's Docker/Gazebo constraint.
+- Did not update task status rows because VDA-012 is already `Done`; this change extends local
+  dev execution capability rather than creating or changing a task.
+
+**Validation performed**:
+- `docker compose config` succeeded.
+- `docker compose build gazebo_sim` succeeded and produced `vda5050-gazebo-sim:dev`.
+- `docker compose run --rm --no-deps gazebo_sim bash -lc "ros2 pkg prefix simulation && ros2 pkg
+  prefix robot_adapter"` succeeded; the entrypoint built both packages with `colcon`, then reported
+  `/ros2_ws/install/simulation` and `/ros2_ws/install/robot_adapter`.
+- `docker compose up -d --no-build gazebo_sim` started successfully; logs showed `gzserver`,
+  `gzclient`, `spawn_entity.py`, and the Nav2 component container starting, and `docker compose ps`
+  showed the service `Up` after 25 seconds. The container was then stopped intentionally.
+
+**Remaining work / blockers**:
+- AMCL convergence, Nav2 movement, and T05/T06 mission evidence are still not completed in this
+  entry.
+- BUG-001 and BUG-002 remain tracked separately; no new product defect was discovered during this
+  Docker/Compose continuation.
+
 ## 2026-07-06 01:47 +07:00 - Claude
 
 **Objective**: User asked to continue the project and finish remaining work. All 13 task branches

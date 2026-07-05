@@ -27,5 +27,26 @@ services:
     depends_on:
       - mosquitto
 
-  # Additional services (Gazebo simulation, cloud connectors) are added here incrementally as
-  # those components are implemented -- see ADR-0011 and planning/backlog.md.
+  # Gazebo warehouse simulation with GUI (VDA-003 world + TurtleBot3 Waffle + optional Nav2).
+  # GUI shows via Docker Desktop's WSLg X11 socket on Windows 11 (no GPU needed - llvmpipe
+  # software rendering; see docs/gazebo-live-verification-runbook.md). Start with:
+  #   docker compose up gazebo_sim
+  # First run builds the colcon workspace into ./ros2_ws/{build,install,log} (gitignored).
+  # Set GAZEBO_USE_NAV2=false to skip Nav2/AMCL (lighter; just world + robot).
+  gazebo_sim:
+    build:
+      context: .
+      dockerfile: docker/gazebo-sim/Dockerfile
+    image: vda5050-gazebo-sim:dev
+    container_name: vda5050-gazebo-sim
+    environment:
+      - DISPLAY=:0
+      - QT_X11_NO_MITSHM=1
+    volumes:
+      - /run/desktop/mnt/host/wslg/.X11-unix:/tmp/.X11-unix
+      - ./ros2_ws:/ros2_ws
+    command: ["ros2", "launch", "simulation", "warehouse_bringup.launch.py",
+              "use_nav2:=${GAZEBO_USE_NAV2:-true}"]
+
+  # Additional services (cloud connectors) are added here incrementally as those components are
+  # implemented -- see ADR-0011 and planning/backlog.md.
