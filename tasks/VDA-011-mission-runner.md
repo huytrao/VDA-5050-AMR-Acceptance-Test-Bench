@@ -1,6 +1,6 @@
 # Task: VDA-011 - mission-tier judgment logic (T03, T05, T06)
 
-Status: `Review`
+Status: `Done`
 Sprint: sprint-1 (extends PB-005 alongside VDA-004/VDA-010's conformance-tier work)
 Backlog item: PB-005
 

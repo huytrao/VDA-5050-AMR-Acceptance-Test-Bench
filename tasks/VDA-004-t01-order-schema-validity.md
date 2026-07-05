@@ -1,6 +1,6 @@
 # Task: VDA-004 - T01 order_schema_validity conformance check
 
-Status: `Review`
+Status: `Done`
 Sprint: sprint-1
 Backlog item: PB-004
 

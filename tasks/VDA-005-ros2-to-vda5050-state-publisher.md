@@ -1,6 +1,6 @@
 # Task: VDA-005 - ROS 2 to VDA 5050 state publisher
 
-Status: `Review`
+Status: `Done`
 Sprint: Unscheduled
 Backlog item: PB-002
 

@@ -9,11 +9,19 @@ end to end.
 | --- | --- | --- |
 | VDA-001: order_sender publishes a valid Order over MQTT | PB-001 | Done |
 | VDA-002: robot_adapter translates Order → ROS 2 nav goal | PB-002 | Done |
-| VDA-003: minimal Gazebo warehouse world (waypoints A/B/C) | PB-003 | Review |
-| VDA-004: T01 order_schema_validity conformance check | PB-004 | Review |
-| VDA-006: gate evaluator (PASS/FAIL decision + rollback advice) | PB-007 | Review |
+| VDA-003: minimal Gazebo warehouse world (waypoints A/B/C) | PB-003 | Done |
+| VDA-004: T01 order_schema_validity conformance check | PB-004 | Done |
+| VDA-006: gate evaluator (PASS/FAIL decision + rollback advice) | PB-007 | Done |
+| VDA-005: ros2_to_vda5050 State/Connection/Factsheet publisher | PB-002 | Done |
+| VDA-007: telemetry ingestor (MQTT → Pub/Sub → BigQuery/Storage) | PB-006 | Done |
+| VDA-008: report generator (Markdown + HTML dashboard) | PB-007 | Done |
+| VDA-009: robot_adapter container build/publish | PB-008 | Done |
+| VDA-010: T04/T07 conformance validators | PB-004 | Done |
+| VDA-011: mission-tier judgment logic (T03/T05/T06) | PB-005 | Done |
+| VDA-012: Gazebo live spawn/Nav2/AMCL verification runbook | PB-010 | Done |
+| VDA-013: T02 state_message_validity validator | PB-004 | Done |
 
-VDA-006 was picked up opportunistically, independent of this sprint's stated T01/T05 goal, since
-it only touches `cloud/gate_evaluator` and does not conflict with VDA-001..004's work. Create the
-remaining task files from `tasks/TEMPLATE.md` when picked up, and update `tasks/README.md` in the
-same operation (see `AGENTS.md` → Task Workflow).
+VDA-005 through VDA-013 were picked up opportunistically alongside the planned VDA-001..004 as
+independent, non-conflicting workstreams (each in its own worktree/branch; all merged to `main`
+on 2026-07-06). All task files live in `/tasks`; see each file's Known limitations for what still
+needs a live ROS 2/Gazebo/MQTT run.

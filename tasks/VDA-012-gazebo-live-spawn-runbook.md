@@ -1,6 +1,6 @@
 # Task: VDA-012 - Gazebo live spawn/Nav2/AMCL verification runbook
 
-Status: `Review`
+Status: `Done`
 Sprint: sprint-1 (opportunistic pickup, independent of the sprint's stated T01/T05 goal)
 Backlog item: PB-010
 

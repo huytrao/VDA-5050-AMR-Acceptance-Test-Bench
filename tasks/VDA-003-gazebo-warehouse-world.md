@@ -1,6 +1,6 @@
 # Task: VDA-003 - Minimal Gazebo warehouse world (waypoints A/B/C)
 
-Status: `Review`
+Status: `Done`
 Sprint: sprint-1
 Backlog item: PB-003 (also delivers the spawn/configure part of PB-010)
 

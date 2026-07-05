@@ -1,6 +1,6 @@
 # Task: VDA-013 - T02 state_message_validity conformance validator
 
-Status: `Review`
+Status: `Done`
 Sprint: sprint-1 (completes PB-004 alongside VDA-004/VDA-010)
 Backlog item: PB-004
 

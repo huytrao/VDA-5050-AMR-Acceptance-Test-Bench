@@ -1,6 +1,6 @@
 # Task: VDA-007 - telemetry ingestor (MQTT → Pub/Sub → BigQuery/Storage)
 
-Status: `Review`
+Status: `Done`
 Sprint: sprint-1 (opportunistic pickup, independent of the sprint's stated T01/T05 goal)
 Backlog item: PB-006
 

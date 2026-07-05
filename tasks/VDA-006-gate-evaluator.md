@@ -1,6 +1,6 @@
 # Task: VDA-006 - gate evaluator (PASS/FAIL decision + rollback advice)
 
-Status: `Review`
+Status: `Done`
 Sprint: sprint-1 (opportunistic pickup — independent of the sprint's stated T01/T05 goal; see note
 below)
 Backlog item: PB-007

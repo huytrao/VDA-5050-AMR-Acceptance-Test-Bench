@@ -6,6 +6,57 @@ full logging protocol.
 
 ---
 
+## 2026-07-06 01:47 +07:00 - Claude
+
+**Objective**: User asked to continue the project and finish remaining work. All 13 task branches
+(VDA-001..VDA-013) existed as uncommitted work in per-task worktrees; user approved committing and
+merging them into `main` (no PR flow possible: no git remote), with two process corrections given
+mid-run: no Claude attribution trailer in commits, and minimal narration.
+
+**Git integration performed**:
+- Committed main's pending work as three commits (AGENTS.md task-index rule; BUG-001 slide.html
+  scroll fix; portfolio dashboard + hero asset).
+- Committed each worktree's uncommitted work on its own `feature/VDA-NNN-*` branch
+  (`VDA-NNN: <desc>` messages), then merged all 13 branches into `main` sequentially with
+  `--no-ff`: 001, 002, 003, 005, 004, 010, 011, 013, 006, 007, 008, 009, 012.
+- Conflict resolution: union merge driver (local `.git/info/attributes`) for the append-only
+  `AGENT_CHANGELOG.md` (entry order restored newest-first once, after the VDA-001 merge); manual
+  union for `tasks/README.md`, `planning/sprints/sprint-1.md`, `planning/backlog.md`,
+  `bug/README.md`; `ros2_ws/src/robot_adapter/setup.py` resolved to register both console scripts
+  (`vda5050_to_ros2_node`, `ros2_to_vda5050_node`). Local `.git/info/exclude` now filters
+  `__pycache__`/`.pytest_cache` (the tracked `.gitignore` from VDA-001 covers clones).
+
+**Bug found and fixed during post-merge integration review (BUG-003, Resolved)**:
+- `ros2_to_vda5050/constants.py` published `errorType: "blocked_path"` while
+  `scenario_runner/mission_runner.py` judges T06 by `"obstacleBlockingPath"` — T06 would always
+  false-FAIL. Fixed the adapter side to the VDA-011-owned canonical value, per the ownership note
+  recorded in VDA-011's task row. Filed `bug/BUG-003-blocked-path-errortype-mismatch.md` and
+  indexed it. Commit `BUG-003: align blocked-path errorType on obstacleBlockingPath`.
+
+**Bookkeeping (this commit)**:
+- All merged tasks flipped `Review` → `Done` in their task files, `tasks/README.md`, and
+  `planning/sprints/sprint-1.md`; sprint-1 table extended with rows for VDA-005..VDA-013.
+- `planning/backlog.md`: PB-001/PB-002 → `In Sprint` with delivered/remaining notes; other rows'
+  "status Review" wording updated to "merged".
+
+**Correction note (protocol)**: the VDA-002 work arrived in its worktree with **no**
+`AGENT_CHANGELOG.md` entry from its authoring agent — files: `vda5050_to_ros2/{constants,events,
+node,order_bridge}.py`, `test/vda5050_to_ros2/test_order_bridge.py`, `package.xml`, `setup.py`,
+task file + index row (task marked `Done` by its author). Its content was reviewed only to the
+extent needed for merging; this entry records the gap rather than reconstructing the missing one.
+
+**Validation performed**: full merged-main test suites — test_controller 102 passed, cloud 60
+passed, robot_adapter 13 passed, simulation 8 passed (183 total). Post-BUG-003-fix reruns green.
+`git branch --no-merged main` is empty; working tree clean before this bookkeeping commit.
+
+**Remaining work / blockers**: full-suite T01–T09 orchestration in scenario_runner (PB-001); live
+ROS 2/Gazebo/MQTT end-to-end runs (PB-003/PB-010, VDA-012 runbook exists; also validates BUG-002's
+fix); telemetry ROS 2 subscription decision (VDA-007 flag); gate_evaluator + report_generator
+end-to-end wiring and a real BigQuery ReleaseLedger (PB-006/PB-007); unify the three duplicated
+trailing-comma-tolerant schema loaders (order_sender, scenario_runner, ros2_to_vda5050 tests) —
+needs an ADR-0010-consistent shared-module decision; BUG-001 still open (slide.html);
+`origin` remote is gone, so nothing was pushed.
+
 ## 2026-07-06 00:13:50 +07:00 - Codex
 
 **Objective**: User asked for a clear UI that recruiters can use to understand what the VDA 5050

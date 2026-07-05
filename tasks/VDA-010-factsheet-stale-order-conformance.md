@@ -1,6 +1,6 @@
 # Task: VDA-010 - T04/T07 conformance validators (factsheet + stale order)
 
-Status: `Review`
+Status: `Done`
 Sprint: sprint-1 (extends PB-004 alongside VDA-004)
 Backlog item: PB-004
 

@@ -1,6 +1,6 @@
 # Task: VDA-008 - report generator (AcceptanceReport model + Markdown/HTML renderers)
 
-Status: `Review`
+Status: `Done`
 Sprint: sprint-1 (opportunistic pickup, independent of the sprint's stated T01/T05 goal)
 Backlog item: PB-007
 
