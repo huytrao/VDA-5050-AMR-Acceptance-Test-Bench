@@ -29,6 +29,8 @@ Work done on branch `feature/VDA-001-order-sender-mqtt-publisher` in a dedicated
   `specs/api-contracts.md` internal API (`send_order` → orderId, `send_instant_action` →
   actionId) plus `startPause`/`stopPause`/`cancelOrder` helpers
 - `test_controller/order_sender/tests/{__init__,test_constants,test_schema_loader,test_message_builder,test_mqtt_publisher,test_sender}.py`
+- `.gitignore` (repo had none; the first commit accidentally tracked `__pycache__` bytecode,
+  removed again in the follow-up commit that added this file)
 
 **Files modified**:
 - `test_controller/order_sender/__init__.py` — exports the public API
