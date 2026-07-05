@@ -590,6 +590,91 @@ picked it up as the next independent, well-scoped piece of still-open work.
 - The `mobileRobotPosition` discrepancy noted above should get a Test Bench Owner look.
 - Not committed — left for the user to review in this worktree before deciding whether/how to
   commit.
+## 2026-07-05 (local time, timezone unspecified) — Claude (VDA-006, worktree feature/VDA-006-gate-evaluator)
+
+**Objective**: User asked to divide the next batch of parallel work across agent tabs, continuing
+the pattern from VDA-001/002/003. After surveying in-flight work (VDA-001 done and committed,
+VDA-002 in progress uncommitted, VDA-003 done pending review), picked three new independent,
+non-conflicting workstreams: VDA-004 (T01 conformance, `test_controller/scenario_runner`), VDA-005
+(`ros2_to_vda5050` state/connection/factsheet publisher), and VDA-006 (this entry —
+`cloud/gate_evaluator`). The user then pasted the VDA-006 prompt back into this session, so this
+agent executed VDA-006 directly in worktree `D:/a project/VDA-5050-worktrees/vda-006-gate-evaluator`
+(branch `feature/VDA-006-gate-evaluator`) rather than the user running it in a separate tab.
+
+**Files created**:
+- `cloud/gate_evaluator/constants.py`, `models.py`, `rules_loader.py`, `release_ledger.py`,
+  `evaluator.py`
+- `cloud/gate_evaluator/tests/__init__.py`, `test_rules_loader.py`, `test_release_ledger.py`,
+  `test_evaluator.py`
+- `tasks/VDA-006-gate-evaluator.md`
+
+**Files modified**:
+- `cloud/gate_evaluator/__init__.py` — was an empty scaffold file; added the package's public API
+  re-exports
+- `cloud/gate_evaluator/README.md` — added "Implementation (VDA-006)" and "Known limitations"
+  sections
+- `tasks/README.md` — added the VDA-006 row (required same-operation update per `AGENTS.md` →
+  "Required task index update")
+- `planning/backlog.md` — PB-007 `Refined` → `In Sprint`, note updated
+- `planning/sprints/sprint-1.md` — added a VDA-006 row + explanatory note (picked up opportunistically,
+  outside this sprint's stated T01/T05 goal, since it is independent of VDA-001..004)
+
+**What changed and why**:
+- Implemented `cloud/gate_evaluator` end to end per `specs/api-contracts.md` → "Gate Evaluator" and
+  ADR-0003/ADR-0006/ADR-0008: `rules_loader.load_rules()` parses and validates
+  `standards/acceptance_criteria.yaml` into typed `Rule` objects; `evaluator.evaluate(report, rules,
+  release_ledger)` applies every `blocking` rule against a report's `checks` dict (boolean checks
+  and threshold/comparator checks), returning a `GateResult` (`decision`, `failed_rules`,
+  `rollback_target`) whose `.to_api_response()` matches the documented `{decision, failedRules,
+  rollbackTarget}` shape exactly.
+- `GATE-001`/`GATE-002` (whose `check` values are `all_blocking_rules_passed` /
+  `rollback_target_passes_suite`) are explicitly excluded from the per-report evaluation loop via
+  `constants.META_CHECKS` — they describe the aggregate decision this module computes (T08) and the
+  outer re-run-against-rollback flow (T09), not a leaf check with its own report value. This is
+  called out both in code comments and in the README so a future contributor does not try to add a
+  `"all_blocking_rules_passed"` key to a report's `checks` dict.
+- Added a `ReleaseLedger` abstract port (`get_last_pass(robot_id) -> ReleaseRecord | None`) plus an
+  `InMemoryReleaseLedger` implementation, instead of a real BigQuery client, because
+  `cloud/report_generator` and the BigQuery release-ledger schema from ADR-0008 do not exist yet in
+  this repository — mirrors the "honestly scope what's not built yet" pattern from VDA-003.
+- On `FAIL` with no prior `PASS` for the robot, `rollback_target` is the explicit
+  `NO_KNOWN_GOOD_VERSION` sentinel string rather than `None`, per ADR-0008 Consequences ("this must
+  surface as an explicit... result, not a silent null") — it is still a `string`, satisfying the
+  `string | null` API shape without being ambiguous with the PASS case's `None`.
+
+**Key decisions/assumptions**:
+- Defined the `report` input to `evaluate()` as `{"robotId": str, "checks": {check_name: value}}`
+  since `cloud/report_generator`'s real `AcceptanceReport` structure (ADR-0006) does not exist yet;
+  documented this as this task's own interpretation, to be reconciled once `report_generator` is
+  implemented (tracked as an out-of-scope/follow-up item in the task file, not silently assumed).
+- Non-`blocking` severity rules are recognized in the data model (`Rule.severity`) but never fail
+  the gate, matching the "any blocking rule failure -> FAIL" wording in `acceptance_criteria.yaml`'s
+  own `GATE-001` description — not a speculative feature, since the `severity` field already exists
+  in the data today.
+- Picked PB-007 (gate evaluator) as the third of three tasks to hand out precisely because it does
+  not touch any file `cloud/telemetry_ingestor`/`cloud/report_generator`/`ros2_ws` — avoids merge
+  conflicts with the two sibling worktrees created in the same batch (VDA-004, VDA-005) and with
+  VDA-001/002/003.
+
+**Validation performed**:
+- `pytest cloud/gate_evaluator/tests -q` → 23 passed. Unlike VDA-003, this package is plain Python
+  with no ROS 2/Gazebo dependency, so this is genuine live execution, not a static/offline
+  approximation.
+- Read-through of `standards/acceptance_criteria.yaml` confirmed all 10 rule IDs
+  (`VDA-ORD-001/002`, `VDA-STA-001`, `VDA-CON-001`, `OPS-003`, `VDA-FAC-001`, `MSN-005`, `SAF-001`,
+  `GATE-001/002`) load correctly and that the two `GATE-*` rules are excluded from leaf evaluation
+  as designed.
+- Checked `/bug` (`bug/README.md`) per the mandatory bug-discovery protocol; no defect in existing
+  product code was found during this task, so no bug report was filed.
+
+**Remaining work / blockers**:
+- No real `ReleaseLedger` backed by BigQuery yet (blocked on the release-ledger schema work under
+  PB-008/ADR-0008); `InMemoryReleaseLedger` is a deliberate stub for now.
+- `cloud/report_generator` (Markdown + HTML dashboard, ADR-0006) does not exist yet, so
+  `gate_evaluator` has not been exercised against a real generated `AcceptanceReport` — only against
+  hand-built report dicts in tests.
+- Not committed — left for the user to review in this worktree before deciding whether/how to
+  commit, per their stated preference from the VDA-003 session.
 
 ## 2026-07-05 17:16:34 +07:00 - Codex
 
