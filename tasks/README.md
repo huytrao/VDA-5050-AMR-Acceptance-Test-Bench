@@ -20,6 +20,7 @@ added to the table below in the same operation (see `AGENTS.md` → Task index u
 | VDA-009 | robot_adapter container build/publish | Done | sprint-1 | Backlog item PB-008; branch `feature/VDA-009-robot-adapter-container`; Dockerfile build genuinely verified with real `docker build`/`docker run`/`docker compose` in this environment |
 | VDA-012 | Gazebo live spawn/Nav2/AMCL verification runbook | Done | sprint-1 | Backlog item PB-010; branch `feature/VDA-012-gazebo-live-spawn-runbook`; investigation + runbook, live run not yet performed |
 | VDA-013 | T02 state_message_validity conformance validator | Done | sprint-1 | Backlog item PB-004; branch `feature/VDA-013-t02-state-message-validity`; completes PB-004 alongside VDA-004/VDA-010 |
+| VDA-014 | Gate evaluator and report generator integration | Done | sprint-1 | Backlog item PB-007; wires VDA-006 and VDA-008 into one report/gate pipeline; BigQuery ledger still follow-up |
 
 See `planning/sprints/sprint-1.md` for the remaining planned first tasks — create each task file
 when it is actually picked up.

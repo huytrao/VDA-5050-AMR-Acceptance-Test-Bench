@@ -20,6 +20,7 @@ end to end.
 | VDA-011: mission-tier judgment logic (T03/T05/T06) | PB-005 | Done |
 | VDA-012: Gazebo live spawn/Nav2/AMCL verification runbook | PB-010 | Done |
 | VDA-013: T02 state_message_validity validator | PB-004 | Done |
+| VDA-014: gate evaluator and report generator integration | PB-007 | Done |
 
 VDA-005 through VDA-013 were picked up opportunistically alongside the planned VDA-001..004 as
 independent, non-conflicting workstreams (each in its own worktree/branch; all merged to `main`

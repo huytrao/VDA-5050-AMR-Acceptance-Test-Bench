@@ -38,11 +38,16 @@ must share one data model.
   `cloud/gate_evaluator`'s read-side `ReleaseLedger` (VDA-006) should both target once a real
   dataset exists.
 
+## Integration pipeline (VDA-014)
+
+`pipeline.generate_acceptance_artifacts()` is the end-to-end handoff between `gate_evaluator` and
+`report_generator`: callers provide run metadata, raw check results, acceptance rules, a read-side
+release ledger, and a write-side release ledger writer. The function evaluates the gate, builds the
+shared `AcceptanceReport`, renders Markdown and HTML from that same model, writes the ADR-0008
+ledger row, and returns all artifacts to the caller.
+
 ## Known limitations
 
-- **Does not call `cloud/gate_evaluator` itself.** `AcceptanceReport.rule_outcomes`/`decision`/
-  `rollback_target` are supplied by the caller, not computed here - `gate_evaluator` (a different,
-  unmerged branch, VDA-006) owns rule evaluation; wiring "scenario_runner results → gate_evaluator
-  decision → report_generator render" together is orchestration work for whoever runs a full T01-T09
-  suite end to end, once all of VDA-004/005/006/007/008/010/011 have merged.
+- The pipeline accepts raw check results, not live `scenario_runner` objects yet. Wiring the live
+  T01-T09 suite runner to this API is the next orchestration step.
 - No real BigQuery-backed `ReleaseLedgerWriter` yet - see `release_ledger_schema.md`.

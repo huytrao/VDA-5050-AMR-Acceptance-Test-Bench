@@ -6,6 +6,50 @@ full logging protocol.
 
 ---
 
+## 2026-07-06 03:06 +07:00 - Codex
+
+**Objective**: User asked to continue implementing open tasks; PB-007 still had the missing
+orchestration step between `cloud/gate_evaluator` and `cloud/report_generator`.
+
+**Files created**:
+- `tasks/VDA-014-gate-report-integration.md`
+- `cloud/report_generator/pipeline.py`
+- `cloud/report_generator/tests/test_pipeline.py`
+
+**Files modified**:
+- `tasks/README.md`
+- `planning/sprints/sprint-1.md`
+- `cloud/report_generator/__init__.py`
+- `cloud/report_generator/README.md`
+- `AGENT_CHANGELOG.md`
+
+**What changed and why**:
+- Added task VDA-014 and indexed it in both the task list and sprint plan, because all previous
+  sprint tasks were already marked `Done` and PB-007 still named the gate/report handoff as open.
+- Added `report_generator.pipeline.generate_acceptance_artifacts()` as the single plain-Python
+  orchestration entry point for one completed run: evaluate acceptance rules via `gate_evaluator`,
+  build the shared `AcceptanceReport`, render Markdown and HTML, write the ADR-0008 release-ledger
+  row, and return all artifacts to the caller.
+- Exposed the pipeline dataclasses/API from `report_generator.__init__`.
+- Updated `cloud/report_generator/README.md` so the prior "does not call gate_evaluator" limitation
+  now points to the remaining live `scenario_runner` and BigQuery ledger gaps instead.
+
+**Important decisions/assumptions**:
+- Kept the release ledger schema unchanged (`robotId`, `softwareVersion`, `runId`, `timestamp`,
+  `gateDecision`) per ADR-0008. Rollback target is propagated through `GateResult` and
+  `AcceptanceReport`, not written to the ledger row.
+- Treated live T01-T09 runner wiring and BigQuery-backed ledger implementation as follow-up work,
+  because this task closes only the in-process gate/report integration gap.
+
+**Validation performed**:
+- `python -m pytest cloud\gate_evaluator\tests cloud\report_generator\tests -q` -> 47 passed.
+
+**Remaining work / blockers**:
+- PB-007 still needs a real BigQuery-backed release ledger.
+- The live `scenario_runner` output still needs to call the VDA-014 pipeline after a full T01-T09
+  run.
+- `origin` remote is still gone, so this work is local only unless a remote is added.
+
 ## 2026-07-06 02:32 +07:00 - Codex
 
 **Objective**: User reported that `docker compose up gazebo_sim` logs looked broken while trying
