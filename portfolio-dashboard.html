@@ -1,0 +1,1135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VDA 5050 AMR Acceptance Test Bench - Portfolio Dashboard</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --ink: #142033;
+      --muted: #607085;
+      --panel: #ffffff;
+      --line: #d9e1eb;
+      --green: #16835f;
+      --red: #c2413b;
+      --amber: #bd7b16;
+      --blue: #286aa6;
+      --cyan: #008b93;
+      --shadow: 0 18px 48px rgba(20, 32, 51, 0.12);
+      --radius: 8px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      background: var(--bg);
+      color: var(--ink);
+      letter-spacing: 0;
+    }
+
+    button {
+      font: inherit;
+    }
+
+    .shell {
+      min-height: 100vh;
+      background:
+        linear-gradient(90deg, rgba(40, 106, 166, 0.07) 1px, transparent 1px),
+        linear-gradient(rgba(40, 106, 166, 0.07) 1px, transparent 1px),
+        var(--bg);
+      background-size: 42px 42px;
+    }
+
+    .hero {
+      position: relative;
+      display: grid;
+      align-items: end;
+      min-height: 92vh;
+      padding: 30px clamp(18px, 5vw, 68px) 34px;
+      overflow: hidden;
+      color: #ffffff;
+    }
+
+    .hero::before {
+      position: absolute;
+      inset: 0;
+      content: "";
+      background:
+        linear-gradient(90deg, rgba(10, 19, 32, 0.86), rgba(10, 19, 32, 0.38) 52%, rgba(10, 19, 32, 0.12)),
+        linear-gradient(0deg, rgba(10, 19, 32, 0.82), transparent 42%),
+        url("assets/amr-acceptance-hero.png") center / cover no-repeat;
+      transform: scale(1.015);
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(320px, 0.75fr);
+      gap: 26px;
+      width: min(1220px, 100%);
+      margin: 0 auto;
+    }
+
+    .hero-copy {
+      max-width: 760px;
+      padding-bottom: 22px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+      color: #b7f0d6;
+      font-size: 0.84rem;
+      font-weight: 760;
+      text-transform: uppercase;
+    }
+
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: #29d391;
+      box-shadow: 0 0 0 8px rgba(41, 211, 145, 0.16);
+    }
+
+    h1 {
+      max-width: 850px;
+      margin: 0;
+      font-size: clamp(2.65rem, 7vw, 6.3rem);
+      line-height: 0.95;
+      letter-spacing: 0;
+    }
+
+    .hero-copy p {
+      max-width: 700px;
+      margin: 22px 0 0;
+      color: rgba(255, 255, 255, 0.84);
+      font-size: clamp(1rem, 1.55vw, 1.24rem);
+      line-height: 1.65;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 28px;
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 44px;
+      padding: 11px 16px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      text-decoration: none;
+      cursor: pointer;
+      backdrop-filter: blur(14px);
+    }
+
+    .button.primary {
+      border-color: #2bd093;
+      background: #16835f;
+    }
+
+    .hero-panel {
+      align-self: end;
+      padding: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: var(--radius);
+      background: rgba(8, 17, 28, 0.66);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(20px);
+    }
+
+    .decision-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .decision-line strong {
+      font-size: 2.4rem;
+      color: #ffb7ae;
+    }
+
+    .metric-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .hero-metric {
+      padding: 12px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.09);
+    }
+
+    .hero-metric span {
+      display: block;
+      color: rgba(255, 255, 255, 0.68);
+      font-size: 0.78rem;
+    }
+
+    .hero-metric b {
+      display: block;
+      margin-top: 5px;
+      color: #ffffff;
+      font-size: 1.02rem;
+    }
+
+    .section {
+      width: min(1220px, calc(100% - 36px));
+      margin: 0 auto;
+      padding: 56px 0;
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .section-heading h2 {
+      margin: 0;
+      font-size: clamp(1.7rem, 3vw, 2.55rem);
+      line-height: 1.05;
+    }
+
+    .section-heading p {
+      max-width: 530px;
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.42fr) minmax(320px, 0.85fr);
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 1.02rem;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 28px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #eaf8f2;
+      color: var(--green);
+      font-size: 0.78rem;
+      font-weight: 760;
+      white-space: nowrap;
+    }
+
+    .status-pill.warn {
+      background: #fff5e3;
+      color: var(--amber);
+    }
+
+    .status-pill.fail {
+      background: #ffecea;
+      color: var(--red);
+    }
+
+    .simulator {
+      padding: 16px;
+    }
+
+    .warehouse {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border: 1px solid #c9d6e5;
+      border-radius: 6px;
+      overflow: hidden;
+      background:
+        linear-gradient(90deg, rgba(20, 32, 51, 0.06) 1px, transparent 1px),
+        linear-gradient(rgba(20, 32, 51, 0.06) 1px, transparent 1px),
+        #edf3f8;
+      background-size: 36px 36px;
+    }
+
+    .route-line {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .route-line path {
+      fill: none;
+      stroke: #2b6ea6;
+      stroke-width: 7;
+      stroke-linecap: round;
+      stroke-dasharray: 11 12;
+      opacity: 0.62;
+    }
+
+    .node-marker,
+    .obstacle,
+    .robot {
+      position: absolute;
+      transform: translate(-50%, -50%);
+    }
+
+    .node-marker {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border: 2px solid #ffffff;
+      border-radius: 999px;
+      background: var(--blue);
+      color: #ffffff;
+      font-weight: 820;
+      box-shadow: 0 10px 22px rgba(40, 106, 166, 0.28);
+    }
+
+    .node-marker.done {
+      background: var(--green);
+    }
+
+    .obstacle {
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      border: 2px solid #ffffff;
+      border-radius: 6px;
+      background: #c2413b;
+      color: #ffffff;
+      box-shadow: 0 10px 20px rgba(194, 65, 59, 0.28);
+    }
+
+    .robot {
+      z-index: 5;
+      display: grid;
+      place-items: center;
+      width: 54px;
+      height: 54px;
+      border: 3px solid #ffffff;
+      border-radius: 999px;
+      background:
+        radial-gradient(circle at 52% 42%, #ffffff 0 10%, transparent 11%),
+        linear-gradient(145deg, #36d097, #15765b);
+      box-shadow: 0 18px 32px rgba(22, 131, 95, 0.28);
+      transition: left 720ms ease, top 720ms ease, transform 720ms ease;
+    }
+
+    .robot::after {
+      width: 22px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.78);
+      content: "";
+    }
+
+    .robot.blocked {
+      background:
+        radial-gradient(circle at 52% 42%, #ffffff 0 10%, transparent 11%),
+        linear-gradient(145deg, #ffba5b, #bd7b16);
+      animation: robot-alert 860ms infinite;
+    }
+
+    @keyframes robot-alert {
+      0%, 100% { box-shadow: 0 18px 32px rgba(189, 123, 22, 0.26); }
+      50% { box-shadow: 0 18px 46px rgba(194, 65, 59, 0.48); }
+    }
+
+    .sim-footer {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .telemetry {
+      padding: 11px;
+      border: 1px solid #dbe4ee;
+      border-radius: 6px;
+      background: #f8fbfe;
+    }
+
+    .telemetry span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.76rem;
+    }
+
+    .telemetry b {
+      display: block;
+      margin-top: 4px;
+      font-size: 1rem;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .control-button {
+      min-height: 40px;
+      padding: 9px 13px;
+      border: 1px solid #b8c7d8;
+      border-radius: 6px;
+      background: #ffffff;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .control-button.primary {
+      border-color: var(--green);
+      background: var(--green);
+      color: #ffffff;
+    }
+
+    .trace-panel {
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      min-height: 100%;
+    }
+
+    .gate-result {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 14px;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .result-badge {
+      display: grid;
+      place-items: center;
+      width: 74px;
+      height: 74px;
+      border-radius: 999px;
+      background: #ffecea;
+      color: var(--red);
+      font-size: 1.45rem;
+      font-weight: 860;
+    }
+
+    .gate-result h3 {
+      margin: 2px 0 6px;
+      font-size: 1.15rem;
+    }
+
+    .gate-result p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.48;
+    }
+
+    .trace-list {
+      max-height: 500px;
+      padding: 10px 18px 18px;
+      overflow: auto;
+    }
+
+    .trace-item {
+      display: grid;
+      grid-template-columns: 34px 1fr auto;
+      gap: 10px;
+      align-items: start;
+      padding: 12px 0;
+      border-bottom: 1px solid #edf1f6;
+    }
+
+    .trace-icon {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: #e9f4ff;
+      color: var(--blue);
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .trace-item.active .trace-icon {
+      background: #eaf8f2;
+      color: var(--green);
+    }
+
+    .trace-item.fail .trace-icon {
+      background: #ffecea;
+      color: var(--red);
+    }
+
+    .trace-copy strong {
+      display: block;
+      font-size: 0.92rem;
+    }
+
+    .trace-copy span {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.42;
+    }
+
+    .trace-time {
+      color: var(--muted);
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+
+    .flow-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .flow-card {
+      position: relative;
+      min-height: 156px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+      box-shadow: 0 12px 34px rgba(20, 32, 51, 0.08);
+    }
+
+    .flow-card::after {
+      position: absolute;
+      top: 36px;
+      right: -18px;
+      width: 24px;
+      height: 2px;
+      background: var(--blue);
+      content: "";
+    }
+
+    .flow-card:last-child::after {
+      display: none;
+    }
+
+    .flow-card span {
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 760;
+      text-transform: uppercase;
+    }
+
+    .flow-card h3 {
+      margin: 10px 0 8px;
+      font-size: 1.04rem;
+    }
+
+    .flow-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.46;
+    }
+
+    .tests-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .test-card {
+      min-height: 132px;
+      padding: 15px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+      box-shadow: 0 12px 30px rgba(20, 32, 51, 0.07);
+    }
+
+    .test-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .test-id {
+      color: var(--blue);
+      font-size: 0.83rem;
+      font-weight: 800;
+    }
+
+    .test-card h3 {
+      margin: 0 0 8px;
+      font-size: 1rem;
+    }
+
+    .test-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.45;
+    }
+
+    .inspector {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 16px;
+    }
+
+    .codebox {
+      margin: 0;
+      min-height: 330px;
+      padding: 16px;
+      border: 1px solid #20354f;
+      border-radius: var(--radius);
+      overflow: auto;
+      background: #101a28;
+      color: #d6e4f3;
+      font-family: "Cascadia Mono", "Consolas", monospace;
+      font-size: 0.82rem;
+      line-height: 1.55;
+      white-space: pre;
+    }
+
+    .summary-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .summary-item {
+      display: grid;
+      grid-template-columns: 110px 1fr;
+      gap: 12px;
+      padding: 13px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--panel);
+    }
+
+    .summary-item span {
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 760;
+      text-transform: uppercase;
+    }
+
+    .summary-item b {
+      font-size: 0.94rem;
+      line-height: 1.4;
+    }
+
+    footer {
+      width: min(1220px, calc(100% - 36px));
+      margin: 0 auto;
+      padding: 22px 0 40px;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    @media (max-width: 960px) {
+      .hero-content,
+      .dashboard-grid,
+      .inspector {
+        grid-template-columns: 1fr;
+      }
+
+      .flow-grid,
+      .tests-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .flow-card::after {
+        display: none;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .hero {
+        min-height: 96vh;
+        padding-top: 22px;
+      }
+
+      .metric-row,
+      .sim-footer,
+      .flow-grid,
+      .tests-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .section-heading {
+        display: block;
+      }
+
+      .section-heading p {
+        margin-top: 10px;
+      }
+
+      .trace-item {
+        grid-template-columns: 30px 1fr;
+      }
+
+      .trace-time {
+        grid-column: 2;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      .robot,
+      .robot.blocked {
+        transition: none;
+        animation: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="hero">
+      <div class="hero-content">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="pulse-dot"></span>VDA 5050 3.0.0 AMR release gate</div>
+          <h1>Acceptance testing before a robot joins production.</h1>
+          <p>
+            This project sends real VDA 5050 orders over MQTT, translates them into ROS 2 robot
+            behavior, validates State/Connection/Factsheet messages, records telemetry, and returns
+            a PASS/FAIL deployment decision with rollback guidance.
+          </p>
+          <div class="hero-actions">
+            <a class="button primary" href="#live-demo">Run visual demo</a>
+            <a class="button" href="#trace">Open trace</a>
+          </div>
+        </div>
+
+        <aside class="hero-panel" aria-label="Release decision summary">
+          <div class="decision-line">
+            <div>
+              <div class="eyebrow">Candidate software v0.8.4</div>
+              <strong>FAIL</strong>
+            </div>
+            <span class="status-pill fail">rollback v0.8.3</span>
+          </div>
+          <div class="metric-row">
+            <div class="hero-metric"><span>Protocol</span><b>VDA 5050</b></div>
+            <div class="hero-metric"><span>Robot</span><b>Waffle</b></div>
+            <div class="hero-metric"><span>Tests</span><b>T01-T09</b></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="live-demo" class="section">
+      <div class="section-heading">
+        <h2>Robot run, telemetry, and gate trace in one screen.</h2>
+        <p>
+          The animation follows the acceptance path: route A to B to C, blocked-path detection,
+          reconnect timing, State validation, and the final release gate.
+        </p>
+      </div>
+
+      <div class="dashboard-grid">
+        <section class="panel">
+          <div class="panel-header">
+            <h3 class="panel-title">Warehouse acceptance simulation</h3>
+            <span id="mission-status" class="status-pill">running</span>
+          </div>
+          <div class="simulator">
+            <div class="warehouse" aria-label="Animated warehouse route">
+              <svg class="route-line" viewBox="0 0 1000 560" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M120 420 C220 360 270 320 350 300 C470 270 540 205 650 170 C745 140 825 165 895 110"></path>
+              </svg>
+              <div class="node-marker" data-node="A" style="left: 12%; top: 75%;">A</div>
+              <div class="node-marker" data-node="B" style="left: 52%; top: 43%;">B</div>
+              <div class="node-marker" data-node="C" style="left: 89%; top: 20%;">C</div>
+              <div class="obstacle" style="left: 64%; top: 32%;">!</div>
+              <div id="robot" class="robot" style="left: 12%; top: 75%;" aria-label="Moving robot"></div>
+            </div>
+
+            <div class="sim-footer">
+              <div class="telemetry"><span>Position</span><b id="pose-readout">A / 0.0 m</b></div>
+              <div class="telemetry"><span>Battery</span><b id="battery-readout">82%</b></div>
+              <div class="telemetry"><span>Connection</span><b id="connection-readout">ONLINE</b></div>
+              <div class="telemetry"><span>Gate</span><b id="gate-readout">Evaluating</b></div>
+            </div>
+
+            <div class="controls">
+              <button id="run-button" class="control-button primary" type="button">Run</button>
+              <button id="pause-button" class="control-button" type="button">Pause</button>
+              <button id="reset-button" class="control-button" type="button">Reset</button>
+            </div>
+          </div>
+        </section>
+
+        <aside id="trace" class="panel trace-panel">
+          <div class="panel-header">
+            <h3 class="panel-title">Evidence trace</h3>
+            <span id="trace-counter" class="status-pill warn">0 events</span>
+          </div>
+          <div class="gate-result">
+            <div id="result-badge" class="result-badge">...</div>
+            <div>
+              <h3 id="decision-title">Release gate is evaluating</h3>
+              <p id="decision-copy">The bench is collecting protocol, mission, and telemetry evidence.</p>
+            </div>
+          </div>
+          <div id="trace-list" class="trace-list" aria-live="polite"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-heading">
+        <h2>What the system actually checks.</h2>
+        <p>
+          The test bench is not a simple robot demo. It is a release gate: protocol conformance,
+          mission behavior, resilience, cloud evidence, and rollback.
+        </p>
+      </div>
+      <div class="flow-grid">
+        <article class="flow-card">
+          <span>1. Controller</span>
+          <h3>Send VDA 5050 orders</h3>
+          <p>Acts like a fleet manager and publishes standard Order and InstantActions messages.</p>
+        </article>
+        <article class="flow-card">
+          <span>2. MQTT contract</span>
+          <h3>Exercise the wire protocol</h3>
+          <p>Uses the same topic contract production integration would depend on.</p>
+        </article>
+        <article class="flow-card">
+          <span>3. ROS 2 adapter</span>
+          <h3>Translate robot behavior</h3>
+          <p>Maps VDA 5050 orders to Nav2 and maps robot telemetry back to State messages.</p>
+        </article>
+        <article class="flow-card">
+          <span>4. Simulation</span>
+          <h3>Run factory missions</h3>
+          <p>Moves the reference AMR through warehouse scenarios including blocked paths.</p>
+        </article>
+        <article class="flow-card">
+          <span>5. Gate</span>
+          <h3>Decide deploy or rollback</h3>
+          <p>Produces a PASS/FAIL report and names the previous passing version on failure.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-heading">
+        <h2>T01-T09 acceptance coverage.</h2>
+        <p>Recruiters can scan this as the engineering contract: each tile is a behavior the bench verifies.</p>
+      </div>
+      <div class="tests-grid">
+        <article class="test-card"><div class="test-top"><span class="test-id">T01</span><span class="status-pill">pass</span></div><h3>Order schema validity</h3><p>Robot accepts a well-formed VDA 5050 Order and echoes the active order ID.</p></article>
+        <article class="test-card"><div class="test-top"><span class="test-id">T02</span><span class="status-pill fail">fail</span></div><h3>State message validity</h3><p>Every State must include power, pose, instant actions, operating mode, and safety state.</p></article>
+        <article class="test-card"><div class="test-top"><span class="test-id">T03</span><span class="status-pill fail">fail</span></div><h3>Connection recovery</h3><p>Robot reports broken connection and returns online within the threshold.</p></article>
+        <article class="test-card"><div class="test-top"><span class="test-id">T04</span><span class="status-pill">pass</span></div><h3>Factsheet available</h3><p>Robot publishes kinematics, physical parameters, geometry, and placeholder load data.</p></article>
+        <article class="test-card"><div class="test-top"><span class="test-id">T05</span><span class="status-pill">pass</span></div><h3>Normal mission</h3><p>Robot completes the A to B to C route in the simulated warehouse.</p></article>
+        <article class="test-card"><div class="test-top"><span class="test-id">T06</span><span class="status-pill fail">fail</span></div><h3>Blocked path handling</h3><p>Obstacle evidence becomes a State error instead of a silent stalled robot.</p></article>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-heading">
+        <h2>Message-level trace for technical reviewers.</h2>
+        <p>The UI exposes what the bench is validating: VDA 5050 messages, telemetry facts, failed rules, and the release decision.</p>
+      </div>
+      <div class="inspector">
+        <pre id="message-inspector" class="codebox" aria-label="VDA 5050 message inspector"></pre>
+        <div class="summary-list">
+          <div class="summary-item"><span>Robot</span><b>AMR-SIM-001, TurtleBot3 Waffle reference platform</b></div>
+          <div class="summary-item"><span>Standard</span><b>VDA 5050 3.0.0, vendored JSON schemas</b></div>
+          <div class="summary-item"><span>Transport</span><b>MQTT topics under vda5050/v3</b></div>
+          <div class="summary-item"><span>Evidence</span><b>State, Connection, Factsheet, mission telemetry, cloud report</b></div>
+          <div class="summary-item"><span>Decision</span><b>Do not deploy v0.8.4; rollback to v0.8.3</b></div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      Portfolio UI artifact for the VDA 5050 AMR Acceptance Test Bench. The browser animation is a
+      visual explanation of the acceptance workflow; live ROS 2/Gazebo execution is a separate runtime.
+    </footer>
+  </main>
+
+  <script>
+    const steps = [
+      {
+        label: "Order published",
+        detail: "Test Controller sends Order route A -> B -> C over MQTT.",
+        x: 12,
+        y: 75,
+        pose: "A / 0.0 m",
+        battery: "82%",
+        connection: "ONLINE",
+        gate: "Evaluating",
+        icon: "O",
+        message: {
+          topic: "vda5050/v3/vinrobotics_sim/AMR-SIM-001/order",
+          orderId: "order-A-B-C",
+          orderUpdateId: 1,
+          nodes: ["A", "B", "C"],
+          edges: ["A-B", "B-C"]
+        }
+      },
+      {
+        label: "Robot moving",
+        detail: "ROS 2 adapter dispatches Nav2 goal and State messages stream back.",
+        x: 35,
+        y: 54,
+        pose: "A-B / 3.8 m",
+        battery: "80%",
+        connection: "ONLINE",
+        gate: "Evaluating",
+        icon: "S",
+        message: {
+          topic: "vda5050/v3/vinrobotics_sim/AMR-SIM-001/state",
+          orderId: "order-A-B-C",
+          driving: true,
+          mobileRobotPosition: { x: 3.8, y: 2.2, mapId: "warehouse_map", localized: true },
+          powerSupply: { stateOfCharge: 80, charging: false }
+        }
+      },
+      {
+        label: "Factsheet verified",
+        detail: "Bench confirms DIFFERENTIAL kinematics and Waffle placeholder payload data.",
+        x: 52,
+        y: 43,
+        pose: "B / 7.1 m",
+        battery: "79%",
+        connection: "ONLINE",
+        gate: "Evaluating",
+        icon: "F",
+        nodeDone: "A",
+        message: {
+          topic: "vda5050/v3/vinrobotics_sim/AMR-SIM-001/factsheet",
+          typeSpecification: {
+            seriesName: "TurtleBot3 Waffle",
+            mobileRobotKinematics: "DIFFERENTIAL",
+            maximumLoadMass: 0
+          },
+          loadSpecification: "placeholder, not a real industrial payload rating"
+        }
+      },
+      {
+        label: "Connection outage",
+        detail: "MQTT is interrupted; Connection reports CONNECTION_BROKEN.",
+        x: 58,
+        y: 37,
+        pose: "B-C / 8.4 m",
+        battery: "78%",
+        connection: "CONNECTION_BROKEN",
+        gate: "OPS-003 risk",
+        icon: "C",
+        warn: true,
+        message: {
+          topic: "vda5050/v3/vinrobotics_sim/AMR-SIM-001/connection",
+          connectionState: "CONNECTION_BROKEN",
+          reconnectTimeSeconds: 18.2,
+          thresholdSeconds: 10
+        }
+      },
+      {
+        label: "Blocked path detected",
+        detail: "Laser scan sees an obstacle; State includes a blocked_path error.",
+        x: 64,
+        y: 32,
+        pose: "B-C / blocked",
+        battery: "77%",
+        connection: "ONLINE",
+        gate: "SAF-001 risk",
+        icon: "!",
+        fail: true,
+        blocked: true,
+        message: {
+          topic: "vda5050/v3/vinrobotics_sim/AMR-SIM-001/state",
+          errors: [{
+            errorType: "blocked_path",
+            errorLevel: "WARNING",
+            errorDescription: "Obstacle inside blocked-path threshold"
+          }],
+          safetyState: { activeEmergencyStop: "NONE", fieldViolation: true }
+        }
+      },
+      {
+        label: "Gate decision",
+        detail: "State, reconnect, and blocked-path evidence fail blocking rules.",
+        x: 89,
+        y: 20,
+        pose: "C / evidence closed",
+        battery: "76%",
+        connection: "ONLINE",
+        gate: "FAIL",
+        icon: "G",
+        fail: true,
+        nodeDone: "B",
+        message: {
+          result: "FAIL",
+          failedRules: ["VDA-STA-001", "OPS-003", "SAF-001"],
+          decision: "Do not deploy to production",
+          rollbackTarget: "v0.8.3"
+        }
+      }
+    ];
+
+    const robot = document.getElementById("robot");
+    const traceList = document.getElementById("trace-list");
+    const traceCounter = document.getElementById("trace-counter");
+    const messageInspector = document.getElementById("message-inspector");
+    const missionStatus = document.getElementById("mission-status");
+    const resultBadge = document.getElementById("result-badge");
+    const decisionTitle = document.getElementById("decision-title");
+    const decisionCopy = document.getElementById("decision-copy");
+    const poseReadout = document.getElementById("pose-readout");
+    const batteryReadout = document.getElementById("battery-readout");
+    const connectionReadout = document.getElementById("connection-readout");
+    const gateReadout = document.getElementById("gate-readout");
+    const runButton = document.getElementById("run-button");
+    const pauseButton = document.getElementById("pause-button");
+    const resetButton = document.getElementById("reset-button");
+    const nodeMarkers = Array.from(document.querySelectorAll("[data-node]"));
+
+    let index = 0;
+    let timer = null;
+    let isRunning = false;
+
+    function renderStep(stepIndex) {
+      const step = steps[stepIndex];
+      robot.style.left = `${step.x}%`;
+      robot.style.top = `${step.y}%`;
+      robot.classList.toggle("blocked", Boolean(step.blocked));
+
+      poseReadout.textContent = step.pose;
+      batteryReadout.textContent = step.battery;
+      connectionReadout.textContent = step.connection;
+      gateReadout.textContent = step.gate;
+      missionStatus.textContent = step.fail ? "risk detected" : step.warn ? "recovering" : "running";
+      missionStatus.className = `status-pill ${step.fail ? "fail" : step.warn ? "warn" : ""}`;
+
+      nodeMarkers.forEach((marker) => {
+        const node = marker.getAttribute("data-node");
+        const doneNodes = stepIndex >= 2 ? ["A"] : [];
+        if (stepIndex >= 5) {
+          doneNodes.push("B", "C");
+        }
+        marker.classList.toggle("done", doneNodes.includes(node));
+      });
+
+      messageInspector.textContent = JSON.stringify(step.message, null, 2);
+      appendTrace(step, stepIndex);
+
+      if (stepIndex === steps.length - 1) {
+        resultBadge.textContent = "FAIL";
+        decisionTitle.textContent = "Do not deploy candidate v0.8.4";
+        decisionCopy.textContent = "Blocking evidence recommends rollback to v0.8.3 before production release.";
+      } else if (step.fail) {
+        resultBadge.textContent = "!";
+        decisionTitle.textContent = "Blocking rule evidence detected";
+        decisionCopy.textContent = "The gate remains open until all evidence is collected and evaluated.";
+      } else {
+        resultBadge.textContent = "...";
+        decisionTitle.textContent = "Release gate is evaluating";
+        decisionCopy.textContent = "The bench is collecting protocol, mission, and telemetry evidence.";
+      }
+    }
+
+    function appendTrace(step, stepIndex) {
+      const item = document.createElement("div");
+      item.className = `trace-item ${step.fail ? "fail" : "active"}`;
+      const time = `T+${String(stepIndex * 7).padStart(2, "0")}s`;
+      item.innerHTML = `
+        <div class="trace-icon">${step.icon}</div>
+        <div class="trace-copy"><strong>${step.label}</strong><span>${step.detail}</span></div>
+        <div class="trace-time">${time}</div>
+      `;
+      traceList.prepend(item);
+      traceCounter.textContent = `${traceList.children.length} events`;
+    }
+
+    function run() {
+      if (isRunning) {
+        return;
+      }
+      isRunning = true;
+      timer = window.setInterval(() => {
+        index = Math.min(index + 1, steps.length - 1);
+        renderStep(index);
+        if (index === steps.length - 1) {
+          pause();
+        }
+      }, 1350);
+    }
+
+    function pause() {
+      isRunning = false;
+      window.clearInterval(timer);
+      timer = null;
+    }
+
+    function reset() {
+      pause();
+      index = 0;
+      traceList.innerHTML = "";
+      traceCounter.textContent = "0 events";
+      resultBadge.textContent = "...";
+      decisionTitle.textContent = "Release gate is evaluating";
+      decisionCopy.textContent = "The bench is collecting protocol, mission, and telemetry evidence.";
+      renderStep(index);
+    }
+
+    runButton.addEventListener("click", run);
+    pauseButton.addEventListener("click", pause);
+    resetButton.addEventListener("click", reset);
+
+    reset();
+    window.setTimeout(run, 650);
+  </script>
+</body>
+</html>

@@ -6,6 +6,122 @@ full logging protocol.
 
 ---
 
+## 2026-07-06 00:13:50 +07:00 - Codex
+
+**Objective**: User asked for a clear UI that recruiters can use to understand what the VDA 5050
+AMR Acceptance Test Bench does, with explicit visualization, tracing, and a robot that visibly
+operates.
+
+**Files created**:
+- `portfolio-dashboard.html`
+- `assets/amr-acceptance-hero.png`
+
+**What changed and why**:
+- Added a standalone portfolio dashboard that opens directly in a browser and presents the project
+  as a pre-deployment AMR release gate rather than a generic slide deck.
+- Added a generated hero image showing an AMR acceptance-test scene in a warehouse-style
+  environment.
+- Built an animated warehouse route where the robot moves through waypoints A, B, and C, encounters
+  connection/blocked-path events, updates telemetry readouts, and ends in a FAIL gate decision with
+  rollback target `v0.8.3`.
+- Added an evidence trace panel that logs each test-bench event: order publish, State streaming,
+  Factsheet verification, connection outage, blocked-path error, and gate decision.
+- Added a VDA 5050 message inspector so technical reviewers can see representative MQTT topics and
+  payload fields alongside the visual animation.
+- Added scan-friendly sections for system flow and T01-T09 coverage, focused on recruiter
+  comprehension and technical credibility.
+
+**Important decisions/assumptions**:
+- The browser robot animation is a visual explanation of the workflow, not a claim that live ROS
+  2/Gazebo is running inside the static page. The footer states this distinction.
+- Created a new dashboard artifact instead of replacing `slide.html`, because `slide.html` already
+  has active edits and a tracked scroll bug.
+- Kept the page dependency-free so it can be opened directly from the filesystem.
+
+**Validation performed**:
+- Confirmed `portfolio-dashboard.html` is ASCII-only.
+- Confirmed the hero image is saved under `assets/amr-acceptance-hero.png` and referenced by the
+  dashboard.
+- Static checks confirmed the page contains the robot element, trace panel, scripted step sequence,
+  timed animation loop, rollback field, run control, and six sections.
+- Attempted in-app browser QA, but no browser backend was available (`agent.browsers.list()` was
+  empty), so visual browser verification remains pending.
+
+**Remaining work / blockers**:
+- Open `portfolio-dashboard.html` locally to visually confirm desktop/mobile layout and animation
+  timing in a real browser.
+- Live ROS 2/Gazebo execution is still separate from this portfolio UI and requires the runtime
+  stack to be available.
+
+## 2026-07-05 17:44:37 +07:00 — Claude
+
+**Objective**: User asked to make the "always update `tasks/README.md` when a task file is
+created/changes status" rule a mandatory rule for *every* agent (Codex included), not just a
+Claude-specific one — it previously only existed in `CLAUDE.md` section 3 ("Task index update
+(mandatory)"), which Codex and other non-Claude agents do not read.
+
+**Files modified**:
+- `AGENTS.md` — added a "Required task index update" section (mirroring the existing "Required
+  change log" / "Required bug reporting" sections' style and placement) directly after "Required
+  bug reporting" and before "## Product". States: (1) every new task file must add its row to
+  `tasks/README.md`'s "Current Task List" table in the same operation, (2) a task file not indexed
+  there does not count as tracked, (3) status changes must be reflected in the task file, its
+  `tasks/README.md` row, and its `planning/sprints/sprint-N.md` row together.
+
+**Key decisions/assumptions**:
+- Did not remove the equivalent rule from `CLAUDE.md` section 3 — kept as reinforcement for
+  Claude specifically, consistent with how the changelog and bug-reporting rules are already
+  stated in both `AGENTS.md` (universal) and `CLAUDE.md` (Claude-specific emphasis).
+- This closes a real gap: this same session had already created `tasks/VDA-003-*.md` and updated
+  `tasks/README.md` correctly (because a Claude agent happened to be doing that work), but nothing
+  would have forced a Codex agent picking up a task to do the same before this change.
+
+**Validation performed**: Read-through only — confirmed the new section's wording doesn't
+conflict with the existing "### 3. Task Workflow" section further down `AGENTS.md`, and that
+`tasks/README.md`/`planning/sprints/sprint-1.md` already reflect this pattern for VDA-003.
+
+**Remaining work / blockers**: None. Documentation-only change.
+
+## 2026-07-05 17:26:39 +07:00 - Codex
+
+**Objective**: User reported `slide.html` could not be scrolled and had no visible animation, with
+a screenshot showing the first slide clipped below the viewport.
+
+**Files created**:
+- `bug/BUG-001-slide-scroll-locked.md`
+
+**Files modified**:
+- `slide.html`
+- `bug/README.md`
+- `AGENT_CHANGELOG.md`
+
+**What changed and why**:
+- Converted `slide.html` from an absolute-positioned, overflow-hidden slide deck into a normal
+  document-flow deck with vertical scrolling and scroll-snap proximity.
+- Kept previous/next buttons and keyboard navigation, but changed them to call `scrollIntoView`
+  instead of hiding all non-active slides.
+- Added viewport-triggered reveal animations with `IntersectionObserver`, including card/section
+  entrance animations, route-node pulse, and subtle robot motion.
+- Added a reduced-motion media query and extra bottom padding so the fixed controls do not cover
+  slide content.
+- Recorded the scroll-lock issue as `BUG-001` per the repository bug-reporting protocol.
+
+**Important decisions/assumptions**:
+- The deck should behave like a scrollable presentation page first; buttons and arrow keys are
+  convenience navigation, not the only way to move through content.
+
+**Validation performed**:
+- Confirmed the deck still contains 10 slide sections.
+- Confirmed `slide.html` remains ASCII-only.
+- Confirmed static hooks for `overflow-y: auto`, `scrollIntoView`, `IntersectionObserver`,
+  `@keyframes`, and the increased slide bottom padding exist.
+- Attempted in-app browser QA, but no browser backend was available (`agent.browsers.list()` was
+  empty), so visual verification remains pending on the user's browser.
+
+**Remaining work / blockers**:
+- Reopen `slide.html` in a browser and confirm wheel/trackpad scrolling plus section reveal
+  animations. Once visually confirmed, `BUG-001` can be marked `Resolved` with evidence.
+
 ## 2026-07-05 17:16:34 +07:00 - Codex
 
 **Objective**: User asked for a complete visual `slide.html` presentation explaining the project
