@@ -6,6 +6,58 @@ full logging protocol.
 
 ---
 
+## 2026-07-06 02:32 +07:00 - Codex
+
+**Objective**: User reported that `docker compose up gazebo_sim` logs looked broken while trying
+to see the robot run.
+
+**Bug found and fixed (BUG-004, Resolved)**:
+- `gazebo_sim` could start processes but not reach a usable robot demo. Logs showed Nav2 failing
+  to load `libdiagnostic_updater.so`, `spawn_entity.py` timing out because `/spawn_entity` was not
+  available, DWB controller failing because no critics were configured, AMCL lacking TurtleBot3
+  static transforms, and `bt_navigator` aborting goals because the behavior tree path was empty.
+
+**Files created**:
+- `bug/BUG-004-gazebo-compose-startup-fails.md`
+
+**Files modified**:
+- `bug/README.md`
+- `docker/gazebo-sim/Dockerfile`
+- `docker/gazebo-sim/entrypoint.sh`
+- `docs/local-dev-setup.md`
+- `ros2_ws/src/simulation/gazebo_warehouse/config/nav2_params.yaml`
+- `ros2_ws/src/simulation/gazebo_warehouse/launch/warehouse_bringup.launch.py`
+- `AGENT_CHANGELOG.md`
+
+**What changed and why**:
+- Built `diagnostic_updater` from `ros/diagnostics` in the Gazebo image and sourced that overlay,
+  because the current Humble Nav2 lifecycle manager package links to `libdiagnostic_updater.so`
+  while the matching Debian diagnostic package in this image does not provide that shared library.
+- Changed the warehouse launch to run `gzserver` directly with `libgazebo_ros_init.so`,
+  `libgazebo_ros_factory.so`, and `libgazebo_ros_force_system.so`, making `/spawn_entity` appear
+  reliably.
+- Added `robot_state_publisher` using TurtleBot3 Waffle's URDF so AMCL can transform `base_scan`
+  and publish `map -> odom`.
+- Added DWB critic configuration, AMCL initial pose at waypoint A, and Nav2's default
+  `navigate_to_pose_w_replanning_and_recovery.xml` behavior tree.
+- Made the Gazebo entrypoint rebuild the mounted workspace by default so source edits are reflected
+  on the next `docker compose up`.
+- Documented a PowerShell-safe way to pipe a Nav2 goal into the container without YAML quote
+  corruption.
+
+**Validation performed**:
+- `docker compose build gazebo_sim` succeeded.
+- `docker compose up -d --no-build gazebo_sim` started the stack.
+- `/spawn_entity` existed and `spawn_entity.py` logged `Successfully spawned entity [waffle]`.
+- `/tf_static` existed, and `tf2_echo map base_footprint` reported the robot pose near waypoint A.
+- `/navigate_to_pose` existed, accepted a goal to waypoint B, and emitted feedback with changing
+  pose values, confirming the robot can be driven from the Compose-launched stack.
+
+**Remaining work / blockers**:
+- The validation proves startup, spawn, localization, goal acceptance, and movement feedback. It
+  does not yet prove a full T05/T06 PASS or tune Nav2 enough to complete A -> B -> C reliably.
+- `origin` remote is still gone, so this fix was local only unless the user adds a remote.
+
 ## 2026-07-06 02:04 +07:00 - Codex
 
 **Objective**: User asked to continue coding after the previous session stopped while pulling the

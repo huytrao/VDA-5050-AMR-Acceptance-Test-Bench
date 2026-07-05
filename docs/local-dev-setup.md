@@ -54,6 +54,31 @@ docker compose up gazebo_sim
 See `docs/gazebo-live-verification-runbook.md` for the full T05/T06 live verification steps and
 the GPU/software-rendering background.
 
+To send a Nav2 goal from PowerShell without YAML quoting problems, keep `gazebo_sim` running and
+pipe a small Bash script into the container:
+
+```powershell
+@'
+source /opt/ros/humble/setup.bash
+source /diagnostics_ws/install/setup.bash
+source /ros2_ws/install/setup.bash
+cat >/tmp/nav_goal.yaml <<'EOF'
+pose:
+  header:
+    frame_id: map
+  pose:
+    position:
+      x: 0.0
+      y: 2.0
+      z: 0.0
+    orientation:
+      z: 0.7071
+      w: 0.7071
+EOF
+ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose --feedback "$(cat /tmp/nav_goal.yaml)"
+'@ | docker compose exec -T gazebo_sim bash
+```
+
 ## Roadmap
 
 `docker-compose.yml` runs the MQTT broker, the `robot_adapter` build, and the Gazebo simulation.

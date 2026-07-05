@@ -3,9 +3,10 @@
 set -e
 
 source /opt/ros/humble/setup.bash
+source /diagnostics_ws/install/setup.bash
 
-if [ ! -f /ros2_ws/install/setup.bash ]; then
-    echo "[gazebo-sim] building workspace (first run)..."
+if [ "${GAZEBO_BUILD_WORKSPACE:-true}" = "true" ] || [ ! -f /ros2_ws/install/setup.bash ]; then
+    echo "[gazebo-sim] building workspace..."
     # No --symlink-install: symlinks are unreliable on Windows bind mounts (Docker Desktop).
     colcon build
 fi
