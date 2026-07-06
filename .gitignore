@@ -8,6 +8,9 @@ dist/
 .pytest_cache/
 .venv/
 venv/
+.env
+.env.*
+!.env.template
 
 # colcon / ROS 2 (ros2_ws build outputs)
 ros2_ws/build/
@@ -16,6 +19,9 @@ ros2_ws/log/
 
 # Local full-suite run outputs
 runs/
+
+# Auto-recorded gazebo_sim run videos
+recordings/
 
 # Editors / OS
 .vscode/

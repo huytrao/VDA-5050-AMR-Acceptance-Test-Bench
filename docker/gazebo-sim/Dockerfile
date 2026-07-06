@@ -19,6 +19,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         ros-humble-turtlebot3-navigation2 \
         ros-humble-navigation2 \
         ros-humble-nav2-bringup \
+        ffmpeg \
+        xvfb \
+        xdotool \
     && rm -rf /var/lib/apt/lists/*
 
 # The 2026 Humble Nav2 lifecycle manager package is linked against libdiagnostic_updater.so,

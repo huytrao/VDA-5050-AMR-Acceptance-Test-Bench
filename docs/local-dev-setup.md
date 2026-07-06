@@ -50,6 +50,14 @@ docker compose up gazebo_sim
 - First start builds the colcon workspace inside the container (into `ros2_ws/build|install|log`,
   gitignored) and the image build downloads several GB (`osrf/ros:humble-desktop-full` + Nav2 +
   TurtleBot3 packages).
+- **Every run is recorded automatically** to `./recordings/warehouse_<timestamp>.mp4`
+  (`docker/gazebo-sim/entrypoint.sh`). WSLg's interactive `DISPLAY` blocks raw X11 screen
+  capture, so recording instead starts a second `gzclient` on a private Xvfb display (`:99`)
+  attached to the same `gzserver` and grabs that with ffmpeg -- the interactive gzclient on
+  `DISPLAY` keeps rendering separately for live viewing. The world's default camera
+  (`worlds/warehouse.world` → `<gui><camera>`) is a fixed elevated 3/4 view chosen so the whole
+  room and waypoints A/B/C stay in frame. Set `RECORD_VIDEO=false` in `.env` to skip recording;
+  `RECORD_FPS` and `RECORD_RESOLUTION` are also configurable (see `.env.template`).
 
 See `docs/gazebo-live-verification-runbook.md` for the full T05/T06 live verification steps and
 the GPU/software-rendering background.

@@ -11,8 +11,9 @@ services:
 
   # robot_adapter is versioned per ADR-0008 (SoftwareVersion == image tag); override
   # ROBOT_ADAPTER_VERSION to build/run a specific released tag instead of the default dev build.
-  # No console_script entry point is registered yet (see the Dockerfile) - this service builds and
-  # gives you a shell, it does not yet run a real node end to end (VDA-002/VDA-005 land that).
+  # Runs both vda5050_to_ros2_node and ros2_to_vda5050_node via robot_adapter.launch.py
+  # (VDA-021), which maps the env vars below onto the nodes' ROS 2 parameters. Reaches Nav2 and
+  # robot topics in gazebo_sim over ROS 2 DDS discovery on this compose network's shared bridge.
   robot_adapter:
     build:
       context: .
@@ -24,6 +25,8 @@ services:
     environment:
       - MQTT_BROKER_HOST=mosquitto
       - MQTT_BROKER_PORT=1883
+      - VDA5050_MANUFACTURER=${VDA5050_MANUFACTURER:-vinrobotics_sim}
+      - VDA5050_SERIAL_NUMBER=${VDA5050_SERIAL_NUMBER:-AMR-SIM-001}
     depends_on:
       - mosquitto
 
@@ -42,9 +45,17 @@ services:
     environment:
       - DISPLAY=:0
       - QT_X11_NO_MITSHM=1
+      # Auto-records every run to ./recordings/warehouse_<timestamp>.mp4 via a second gzclient
+      # on a private Xvfb display grabbed by ffmpeg (see docker/gazebo-sim/entrypoint.sh --
+      # WSLg's interactive DISPLAY blocks raw x11grab screen capture). Set RECORD_VIDEO=false
+      # to skip.
+      - RECORD_VIDEO=${RECORD_VIDEO:-true}
+      - RECORD_FPS=${RECORD_FPS:-15}
+      - RECORD_RESOLUTION=${RECORD_RESOLUTION:-1280x720}
     volumes:
       - /run/desktop/mnt/host/wslg/.X11-unix:/tmp/.X11-unix
       - ./ros2_ws:/ros2_ws
+      - ./recordings:/recordings
     command: ["ros2", "launch", "simulation", "warehouse_bringup.launch.py",
               "use_nav2:=${GAZEBO_USE_NAV2:-true}"]
 

@@ -16,6 +16,15 @@
       <uri>model://sun</uri>
     </include>
 
+    <!-- Elevated 3/4 overview camera (southwest corner, ~30 deg down-tilt) so the default
+         gzclient view frames the whole 10x8 room and all three waypoints -- used for the
+         auto-recorded run videos (see docker/gazebo-sim/entrypoint.sh RECORD_VIDEO). -->
+    <gui fullscreen="false">
+      <camera name="user_camera">
+        <pose>-7 -7 6 0 0.523 0.785</pose>
+      </camera>
+    </gui>
+
     <model name="ground_plane">
       <static>true</static>
       <link name="link">

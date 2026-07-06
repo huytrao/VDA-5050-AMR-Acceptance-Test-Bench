@@ -27,6 +27,10 @@ This world stands in for the physical site during acceptance testing — see
   the generation script)
 - `launch/warehouse_bringup.launch.py` — brings up Gazebo with `warehouse.world`, spawns the
   Waffle, and includes `nav2_bringup`'s `bringup_launch.py` with the map/params above
+- `worlds/warehouse.world` → `<gui><camera>` — a fixed elevated 3/4 overview pose (southwest
+  corner, ~30 deg down-tilt) so the whole 10x8 room and waypoints A/B/C stay in frame; this is
+  also the view captured by the auto-recorded run video (see `docker/gazebo-sim/entrypoint.sh`
+  and `docs/local-dev-setup.md`)
 
 ## Known limitations
 
