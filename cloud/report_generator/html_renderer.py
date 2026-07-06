@@ -31,6 +31,9 @@ _CONNECTION_TOPIC_SUFFIX = "/connection"
 
 class _TestCaseSummary(NamedTuple):
     name: str
+    short_id: str
+    label: str
+    tier: str
     rule_ids: list[str]
     passed: bool
     failures: list[RuleOutcome]
@@ -41,6 +44,41 @@ class _ConnectionSegment(NamedTuple):
     observed_at: str
     duration_seconds: float
     width_percent: float
+
+
+class _VisualStats(NamedTuple):
+    total_tests: int
+    passed_tests: int
+    failed_tests: int
+    pass_percent: int
+    total_rules: int
+    passed_rules: int
+    failed_rules: int
+
+
+_TIER_BY_TEST_PREFIX = {
+    "T01": "Conformance",
+    "T02": "Conformance",
+    "T03": "Resilience",
+    "T04": "Conformance",
+    "T05": "Mission",
+    "T06": "Mission",
+    "T07": "Conformance",
+    "T08": "Gate",
+    "T09": "Gate",
+}
+
+
+def _short_id(test_case: str) -> str:
+    """Return the leading Txx test identifier."""
+    return test_case.split("_", 1)[0] if "_" in test_case else test_case
+
+
+def _human_label(test_case: str) -> str:
+    """Convert ``T05_normal_mission_acceptance`` into a compact display label."""
+    if "_" not in test_case:
+        return test_case
+    return test_case.split("_", 1)[1].replace("_", " ").title()
 
 
 def _summarize_by_test_case(report: AcceptanceReport) -> list[_TestCaseSummary]:
@@ -62,12 +100,33 @@ def _summarize_by_test_case(report: AcceptanceReport) -> list[_TestCaseSummary]:
     return [
         _TestCaseSummary(
             name=case,
+            short_id=_short_id(case),
+            label=_human_label(case),
+            tier=_TIER_BY_TEST_PREFIX.get(_short_id(case), "Other"),
             rule_ids=rule_ids_by_case[case],
             passed=passed_by_case[case],
             failures=failures_by_case[case],
         )
         for case in order
     ]
+
+
+def _visual_stats(report: AcceptanceReport, summaries: Sequence[_TestCaseSummary]) -> _VisualStats:
+    """Build headline dashboard statistics."""
+    total_tests = len(summaries)
+    passed_tests = sum(1 for summary in summaries if summary.passed)
+    total_rules = len(report.rule_outcomes)
+    passed_rules = len(report.passed_rules)
+    pass_percent = round((passed_tests / total_tests) * 100) if total_tests else 0
+    return _VisualStats(
+        total_tests=total_tests,
+        passed_tests=passed_tests,
+        failed_tests=total_tests - passed_tests,
+        pass_percent=pass_percent,
+        total_rules=total_rules,
+        passed_rules=passed_rules,
+        failed_rules=total_rules - passed_rules,
+    )
 
 
 def _connection_segments(
@@ -139,9 +198,11 @@ def render_html(
         dependencies).
     """
     template = _environment.get_template(_TEMPLATE_NAME)
+    test_case_summaries = _summarize_by_test_case(report)
     return template.render(
         report=report,
-        test_case_summaries=_summarize_by_test_case(report),
+        test_case_summaries=test_case_summaries,
+        stats=_visual_stats(report, test_case_summaries),
         connection_segments=_connection_segments(telemetry_events),
         telemetry_events=telemetry_events,
     )

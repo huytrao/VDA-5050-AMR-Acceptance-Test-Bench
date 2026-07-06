@@ -24,9 +24,11 @@ must share one data model.
   carry an explicit rollback target - a real version or a sentinel - never a silent `None`).
 - `markdown_renderer.render_markdown()` renders exactly the section structure/spacing in
   `reports/sample_acceptance_report.md` (Jinja2 template in `templates/acceptance_report.md.j2`).
-- `html_renderer.render_html()` renders the dashboard: a pass/fail table grouped by test case
-  (T01-T09, with failing rules' description/evidence shown inline), a telemetry timeline, and a
-  T03 connection-loss/recovery bar built from Connection-topic telemetry events. Self-contained
+- `html_renderer.render_html()` renders the dashboard: headline pass percentage, rule/test counts,
+  a T01-T09 visual test map, a system-flow overview, blocking-failure cards, the detailed rule
+  table, a telemetry timeline, and a T03 connection-loss/recovery panel. When Connection telemetry
+  events are available, the T03 panel renders a proportional timeline; otherwise it falls back to
+  the T03 rule outcomes so the dashboard still communicates what blocked the run. Self-contained
   (no external CSS/JS/fonts), light/dark aware, and HTML-escapes all rendered text by default
   (Jinja2 `autoescape`) since rule descriptions/evidence ultimately originate from robot-reported
   strings.
