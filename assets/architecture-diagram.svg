@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <rect x="0" y="0" width="1200" height="560" fill="#ffffff"/>
+
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#374151"/>
+    </marker>
+  </defs>
+
+  <style>
+    .box { stroke-width: 2; rx: 10; ry: 10; }
+    .grp-tc { fill: #eef2ff; stroke: #6366f1; }
+    .grp-mqtt { fill: #fff7ed; stroke: #f59e0b; }
+    .grp-ra { fill: #ecfdf5; stroke: #10b981; }
+    .grp-sim { fill: #f0f9ff; stroke: #0284c7; }
+    .grp-cloud { fill: #fdf2f8; stroke: #db2777; }
+    .lbl { font-size: 20px; font-weight: 600; fill: #111827; }
+    .sub { font-size: 15px; fill: #374151; }
+    .edge-lbl { font-size: 13px; fill: #4b5563; }
+    .edge { stroke: #374151; stroke-width: 2; fill: none; marker-end: url(#arrow); }
+  </style>
+
+  <!-- Row 1: order dispatch, left to right -->
+  <g>
+    <rect class="box grp-tc" x="40" y="40" width="255" height="100"/>
+    <text class="lbl" x="167" y="75" text-anchor="middle">test_controller</text>
+    <text class="sub" x="167" y="100" text-anchor="middle">scenario_runner +</text>
+    <text class="sub" x="167" y="120" text-anchor="middle">order_sender</text>
+  </g>
+
+  <g>
+    <rect class="box grp-mqtt" x="325" y="40" width="255" height="100"/>
+    <text class="lbl" x="452" y="85" text-anchor="middle">MQTT broker</text>
+    <text class="sub" x="452" y="110" text-anchor="middle">(Mosquitto)</text>
+  </g>
+
+  <g>
+    <rect class="box grp-ra" x="610" y="40" width="255" height="100"/>
+    <text class="lbl" x="737" y="75" text-anchor="middle">robot_adapter</text>
+    <text class="sub" x="737" y="100" text-anchor="middle">vda5050_to_ros2</text>
+    <text class="sub" x="737" y="120" text-anchor="middle">(Order to Nav2 goal)</text>
+  </g>
+
+  <g>
+    <rect class="box grp-sim" x="895" y="40" width="255" height="100"/>
+    <text class="lbl" x="1022" y="75" text-anchor="middle">Gazebo warehouse</text>
+    <text class="sub" x="1022" y="100" text-anchor="middle">Nav2 + AMCL +</text>
+    <text class="sub" x="1022" y="120" text-anchor="middle">TurtleBot3 Waffle</text>
+  </g>
+
+  <path class="edge" d="M295,90 H325"/>
+  <text class="edge-lbl" x="310" y="80" text-anchor="middle">Order</text>
+  <path class="edge" d="M580,90 H610"/>
+  <text class="edge-lbl" x="595" y="80" text-anchor="middle">Order</text>
+  <path class="edge" d="M865,90 H895"/>
+  <text class="edge-lbl" x="880" y="80" text-anchor="middle">NavigateToPose</text>
+
+  <!-- Row 2: state / telemetry return path, right to left -->
+  <path class="edge" d="M1022,140 V220"/>
+  <text class="edge-lbl" x="1032" y="180">odom, scan,</text>
+  <text class="edge-lbl" x="1032" y="195">joint states</text>
+
+  <g>
+    <rect class="box grp-ra" x="895" y="220" width="255" height="100"/>
+    <text class="lbl" x="1022" y="255" text-anchor="middle">robot_adapter</text>
+    <text class="sub" x="1022" y="280" text-anchor="middle">ros2_to_vda5050</text>
+    <text class="sub" x="1022" y="300" text-anchor="middle">(State/Connection/Factsheet)</text>
+  </g>
+
+  <g>
+    <rect class="box grp-mqtt" x="610" y="220" width="255" height="100"/>
+    <text class="lbl" x="737" y="255" text-anchor="middle">MQTT broker</text>
+    <text class="sub" x="737" y="280" text-anchor="middle">State / Connection /</text>
+    <text class="sub" x="737" y="300" text-anchor="middle">Factsheet topics</text>
+  </g>
+
+  <g>
+    <rect class="box grp-cloud" x="325" y="220" width="255" height="100"/>
+    <text class="lbl" x="452" y="270" text-anchor="middle">cloud</text>
+    <text class="sub" x="452" y="295" text-anchor="middle">telemetry_ingestor</text>
+  </g>
+
+  <g>
+    <rect class="box grp-cloud" x="40" y="220" width="255" height="100"/>
+    <text class="lbl" x="167" y="255" text-anchor="middle">BigQuery /</text>
+    <text class="sub" x="167" y="280" text-anchor="middle">Cloud Storage</text>
+    <text class="sub" x="167" y="300" text-anchor="middle">(persisted telemetry)</text>
+  </g>
+
+  <path class="edge" d="M895,270 H865"/>
+  <path class="edge" d="M610,270 H580"/>
+  <text class="edge-lbl" x="595" y="260" text-anchor="middle">Pub/Sub</text>
+  <path class="edge" d="M325,270 H295"/>
+
+  <!-- Row 3: report + gate, left to right -->
+  <path class="edge" d="M167,320 V400"/>
+
+  <g>
+    <rect class="box grp-cloud" x="40" y="400" width="290" height="100"/>
+    <text class="lbl" x="185" y="440" text-anchor="middle">report_generator +</text>
+    <text class="lbl" x="185" y="465" text-anchor="middle">gate_evaluator</text>
+  </g>
+
+  <g>
+    <rect class="box grp-cloud" x="365" y="400" width="290" height="100"/>
+    <text class="lbl" x="510" y="435" text-anchor="middle">Acceptance report +</text>
+    <text class="sub" x="510" y="460" text-anchor="middle">HTML dashboard</text>
+  </g>
+
+  <g>
+    <rect class="box grp-cloud" x="690" y="400" width="290" height="100"/>
+    <text class="lbl" x="835" y="435" text-anchor="middle">PASS / FAIL +</text>
+    <text class="sub" x="835" y="460" text-anchor="middle">rollback recommendation</text>
+  </g>
+
+  <path class="edge" d="M330,450 H365"/>
+  <path class="edge" d="M655,450 H690"/>
+</svg>
