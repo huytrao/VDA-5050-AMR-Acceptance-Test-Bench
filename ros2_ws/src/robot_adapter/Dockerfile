@@ -15,10 +15,14 @@ ARG ROS_DISTRO=humble
 SHELL ["/bin/bash", "-c"]
 
 # nav2_msgs is not part of ros-base; the rest of package.xml's <depend> tags
-# (rclpy, geometry_msgs, sensor_msgs, std_msgs) are.
+# (rclpy, nav_msgs, geometry_msgs, sensor_msgs, std_msgs) are. python3-paho-mqtt is the
+# <exec_depend> both nodes import at runtime (BUG-011: colcon's `setup.py install` does not
+# fetch setup.py's install_requires from PyPI in this image, so it must come from apt like
+# docker/gazebo-sim/Dockerfile already does for the simulation-side MQTT publisher).
 RUN apt-get update && apt-get install -y --no-install-recommends \
         python3-colcon-common-extensions \
         python3-pip \
+        python3-paho-mqtt \
         "ros-${ROS_DISTRO}-nav2-msgs" \
     && rm -rf /var/lib/apt/lists/*
 
@@ -33,11 +37,9 @@ RUN { \
         echo "source /workspace/install/setup.bash"; \
     } >> /root/.bashrc
 
-# No console_script entry points are registered yet - ros2_ws/src/robot_adapter/setup.py's
-# entry_points list is still commented out pending VDA-002 (vda5050_to_ros2 node) and VDA-005
-# (ros2_to_vda5050 node). Defaulting to an interactive shell keeps `docker run` honest (it does
-# not pretend a node exists) until whoever finishes those tasks updates setup.py and this ENTRYPOINT
-# together, e.g.:
-#   ENTRYPOINT ["ros2", "launch", "robot_adapter", "robot_adapter.launch.py"]
+# VDA-021: both nodes' console_script entry points are registered (see setup.py) and
+# robot_adapter.launch.py starts both, mapping MQTT_BROKER_HOST/PORT and
+# VDA5050_MANUFACTURER/SERIAL_NUMBER env vars (docker-compose.yml / .env.template) onto their
+# ROS 2 parameters.
 ENTRYPOINT ["/bin/bash", "-c", "source /opt/ros/${ROS_DISTRO}/setup.bash && source /workspace/install/setup.bash && exec \"$@\"", "--"]
-CMD ["bash"]
+CMD ["ros2", "launch", "robot_adapter", "robot_adapter.launch.py"]
