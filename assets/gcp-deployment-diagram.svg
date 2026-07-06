@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 480" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <rect x="0" y="0" width="1100" height="480" fill="#ffffff"/>
+
+  <defs>
+    <marker id="arrow3" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#374151"/>
+    </marker>
+  </defs>
+
+  <style>
+    .panel { stroke-width: 2; rx: 14; ry: 14; }
+    .panel-edge { fill: #f0fdf4; stroke: #16a34a; }
+    .panel-cloud { fill: #eff6ff; stroke: #2563eb; stroke-dasharray: 6 4; }
+    .panel-title { font-size: 20px; font-weight: 700; }
+    .box { fill: #ffffff; stroke: #94a3b8; stroke-width: 1.5; rx: 8; ry: 8; }
+    .box-lbl { font-size: 15px; font-weight: 600; fill: #111827; }
+    .box-sub { font-size: 12px; fill: #6b7280; }
+    .edge { stroke: #374151; stroke-width: 2; fill: none; marker-end: url(#arrow3); }
+    .edge-lbl { font-size: 13px; fill: #4b5563; }
+    .today { font-size: 13px; fill: #16a34a; font-weight: 600; }
+    .planned { font-size: 13px; fill: #2563eb; font-weight: 600; }
+  </style>
+
+  <!-- Edge panel -->
+  <rect class="panel panel-edge" x="30" y="30" width="430" height="420"/>
+  <text class="panel-title" x="50" y="65" fill="#166534">On-site / edge</text>
+  <text class="today" x="50" y="86">this repo, today</text>
+
+  <rect class="box" x="60" y="110" width="370" height="70"/>
+  <text class="box-lbl" x="245" y="140" text-anchor="middle">AMR</text>
+  <text class="box-sub" x="245" y="160" text-anchor="middle">Gazebo twin today, real hardware later</text>
+
+  <path class="edge" d="M245,180 V210"/>
+
+  <rect class="box" x="60" y="210" width="370" height="70"/>
+  <text class="box-lbl" x="245" y="240" text-anchor="middle">robot_adapter</text>
+  <text class="box-sub" x="245" y="260" text-anchor="middle">Order &#8596; Nav2 goal, State/Connection/Factsheet &#8596; MQTT</text>
+
+  <path class="edge" d="M245,280 V310"/>
+
+  <rect class="box" x="60" y="310" width="370" height="70"/>
+  <text class="box-lbl" x="245" y="340" text-anchor="middle">MQTT broker</text>
+  <text class="box-sub" x="245" y="360" text-anchor="middle">Unauthenticated for MVP (ADR-0002)</text>
+
+  <text class="box-sub" x="245" y="410" text-anchor="middle" font-style="italic">Control loop stays entirely local -</text>
+  <text class="box-sub" x="245" y="428" text-anchor="middle" font-style="italic">the cloud is never in this path.</text>
+
+  <!-- Cloud panel -->
+  <rect class="panel panel-cloud" x="520" y="30" width="550" height="420"/>
+  <text class="panel-title" x="540" y="65" fill="#1e40af">Google Cloud</text>
+  <text class="today" x="540" y="86">project fair-yew-499804-r2</text>
+
+  <rect class="box" x="550" y="110" width="210" height="60"/>
+  <text class="box-lbl" x="655" y="135" text-anchor="middle">telemetry_ingestor</text>
+  <text class="box-sub" x="655" y="152" text-anchor="middle">live_runner (live today)</text>
+
+  <rect class="box" x="800" y="110" width="230" height="60"/>
+  <text class="box-lbl" x="915" y="135" text-anchor="middle">Pub/Sub</text>
+  <text class="box-sub" x="915" y="152" text-anchor="middle">vda5050-telemetry (live)</text>
+
+  <path class="edge" d="M760,140 H800"/>
+
+  <path class="edge" d="M915,170 V190 H665 V200"/>
+  <path class="edge" d="M915,170 V200"/>
+
+  <rect class="box" x="550" y="200" width="230" height="60"/>
+  <text class="box-lbl" x="665" y="225" text-anchor="middle">BigQuery</text>
+  <text class="box-sub" x="665" y="242" text-anchor="middle">telemetry_events (live)</text>
+
+  <rect class="box" x="800" y="200" width="230" height="60"/>
+  <text class="box-lbl" x="915" y="225" text-anchor="middle">Cloud Storage</text>
+  <text class="box-sub" x="915" y="242" text-anchor="middle">raw archive (live)</text>
+
+  <path class="edge" d="M665,260 V290 H775 V300"/>
+  <path class="edge" d="M915,260 V290 H775 V300"/>
+
+  <rect class="box" x="550" y="300" width="480" height="70"/>
+  <text class="box-lbl" x="790" y="325" text-anchor="middle">Cloud Run (planned)</text>
+  <text class="box-sub" x="790" y="345" text-anchor="middle">report_generator + gate_evaluator</text>
+  <text class="box-sub" x="790" y="360" text-anchor="middle">PB-006 / PB-007</text>
+
+  <path class="edge" d="M790,370 V400"/>
+
+  <rect class="box" x="550" y="400" width="480" height="45"/>
+  <text class="box-lbl" x="790" y="428" text-anchor="middle">HTML dashboard (planned)</text>
+
+  <!-- edge to cloud connector -->
+  <path class="edge" d="M430,345 H490 V140 H550"/>
+  <text class="edge-lbl" x="500" y="250" text-anchor="middle" transform="rotate(-90 500 250)">telemetry</text>
+</svg>
