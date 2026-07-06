@@ -18,3 +18,6 @@ add a row here in the same operation.
 | BUG-008 | T01 live order is schema-valid but rejected by adapter because nodePosition is missing | Resolved | T01 (`VDA-ORD-001`) |
 | BUG-009 | run_suite can falsely PASS unexercised T03/T05/T06/T07 scenarios | Resolved | T03/T05/T06/T07/T08/T09 |
 | BUG-010 | ros2_to_vda5050 State cache regresses on stale Order messages | Resolved | T07 (`VDA-ORD-002`) |
+| BUG-011 | robot_adapter Docker image is missing the paho-mqtt runtime dependency | Resolved | T01-T09 live full-suite (blocks robot_adapter container startup) |
+| BUG-012 | Nav2 aborts NavigateToPose goals with "No valid trajectories" / "Failed to make progress" | Resolved | Root cause: `FollowPath` DWB config missing `max_speed_xy`/`decel_lim_x`, silently clamped to Nav2's `0.0` default. Fixed in `nav2_params.yaml`; live-verified goal SUCCEEDED to waypoint B |
+| BUG-013 | Auto-recording gzclient hangs on "Preparing your world..." or aborts, producing empty/loading-only videos | Confirmed | VDA-020 recording pipeline; `./recordings/*.mp4` cannot be trusted without manually probing frames |

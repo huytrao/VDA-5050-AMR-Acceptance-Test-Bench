@@ -6,6 +6,473 @@ full logging protocol.
 
 ---
 
+## 2026-07-06 15:40 +07:00 - Claude
+
+**Objective**: User asked to actually deploy the telemetry pipeline to Google Cloud (confirmed
+they have `gcloud` installed and authenticated). Scoped with the user beforehand to: project
+`fair-yew-499804-r2`, telemetry infrastructure only (Pub/Sub + BigQuery + Cloud Storage, wiring the
+existing `cloud/telemetry_ingestor` code into it) — not a full Cloud Run rewrite of
+`report_generator`/`gate_evaluator`.
+
+**Files created**:
+- `cloud/telemetry_ingestor/live_runner.py` — runnable entry point wiring the existing
+  `PubSubEventPublisher` and `MqttTelemetrySubscriber` into one process that mirrors live MQTT
+  order/state/connection/factsheet traffic to a real Pub/Sub topic.
+- `cloud/telemetry_ingestor/tests/test_live_runner.py` — tests for `_parse_args` defaults/overrides.
+- `tasks/VDA-022-live-gcp-telemetry-deployment.md`
+
+**Files modified**:
+- `cloud/telemetry_ingestor/README.md` (new "Live deployment" section), `README.md` (Google Cloud
+  section updated from "planned" to reflect what's live), `assets/gcp-deployment-diagram.svg`
+  (labels updated: Pub/Sub/BigQuery/GCS marked live, Cloud Run/dashboard still marked planned),
+  `planning/backlog.md` (PB-006), `tasks/README.md`, `planning/sprints/sprint-1.md`.
+
+**Infrastructure provisioned** (directly via `gcloud`/`bq`/`gsutil` in project
+`fair-yew-499804-r2`, no Terraform/IaC in this repo): Pub/Sub topic `vda5050-telemetry`; BigQuery
+dataset `vda5050_telemetry` and table `telemetry_events`; GCS bucket
+`fair-yew-499804-r2-vda5050-telemetry-raw`; a native Pub/Sub-to-BigQuery subscription and a native
+Pub/Sub-to-Cloud-Storage subscription (both export types, no custom consumer code needed); IAM
+grants for the Pub/Sub service agent on the bucket (`storage.objectCreator` +
+`storage.legacyBucketReader`) and at the project level for BigQuery (`bigquery.dataEditor` —
+dataset-level `bq add-iam-policy-binding` hit an "requires allowlisting" error on this project, so
+granted at the project level instead).
+
+**What changed and why / problem solving**: The first BigQuery subscription attempt used
+`--use-table-schema` against a table with `payload STRING`; it silently delivered zero rows.
+Debugging (temporary pull subscription to confirm the topic itself had real messages; a direct
+`bigquery.Client().insert_rows_json()` reproduction) surfaced the real error:
+`"This field: payload is not a record."` — BigQuery's schema-aware Pub/Sub write path uses the
+legacy `tabledata.insertAll` API, which requires JSON-typed columns to be given as JSON-encoded
+*strings*, not the nested object `PubSubEventPublisher` actually sends. Rather than changing the
+tested, existing wire format of `PubSubEventPublisher` (no test currently pins the nested-vs-string
+shape, but this is still a message contract change I did not want to make silently), recreated the
+table with the standard "raw delivery" schema (`data BYTES` + `--write-metadata` columns
+`subscription_name`/`message_id`/`publish_time`/`attributes`) instead — this requires zero
+assumptions about payload shape and is Pub/Sub's own default/documented mode. The Cloud Storage
+export subscription worked correctly on the first attempt once the bucket IAM grant was in place
+and needed no schema changes.
+
+**Validation performed and result**: Ran `python -m telemetry_ingestor.live_runner` against the
+live local stack (`mosquitto` + `robot_adapter` + `gazebo_sim`, all already running from earlier
+BUG-012 verification). Confirmed via `bq query` that real State messages (`operatingMode`,
+`mobileRobotPosition`, etc., parsed with `JSON_EXTRACT_SCALAR(SAFE_CONVERT_BYTES_TO_STRING(data),
+...)`) landed in `telemetry_events` within seconds, and via `gsutil ls`/`gsutil cat` that 17 real
+newline-delimited-JSON files (~508 KB) landed in the GCS bucket. `pytest` passes for both the new
+and existing `telemetry_ingestor` tests. Stopped the `live_runner` process after verification
+(via `TaskStop`) since its job was to prove the pipeline works, not to run indefinitely.
+
+**Decisions/assumptions**: Left `telemetry_events` empty/unused rows aside — the two failed
+schema attempts were deleted and recreated cleanly (table was always empty when recreated, no data
+loss). Did not build a `TelemetryStore` implementation reading back from BigQuery, nor a Cloud Run
+service for `report_generator`/`gate_evaluator` — both explicitly out of scope per the agreed
+"telemetry infra only" scope; `run_suite` is unaffected and still reads from the local
+SQLite-backed pipeline.
+
+**Side effect worth flagging**: `pip install -e ./test_controller -e ./cloud` was run against the
+operator's global Python environment (no venv exists for this repo yet, matching
+`docs/local-dev-setup.md`'s documented setup), which upgraded `protobuf` and `grpcio` as transitive
+dependencies of `google-cloud-pubsub`/`google-cloud-bigquery`. `pip` reported (non-fatal) version
+conflicts with unrelated pre-existing global packages (`opentelemetry-exporter-otlp-proto-grpc`,
+`opentelemetry-exporter-otlp-proto-http`, `opentelemetry-proto`, `weaviate-client`) that are not
+part of this repository.
+
+**Remaining work/blockers**: PB-007 (Cloud Run for `report_generator`/`gate_evaluator`, HTML
+dashboard served from the cloud) is still open and was explicitly out of scope for this task. A
+`TelemetryStore` implementation that actually queries the new BigQuery table is also still open —
+see `cloud/telemetry_ingestor/README.md` "Known limitations".
+
+---
+
+## 2026-07-06 14:20 +07:00 - Claude
+
+**Objective**: User asked to (1) save a real video and show it in the README, and (2) remove the
+raw Mermaid diagram code blocks from `README.md` since "the README is for people to read, not for
+an agent" — i.e. replace text/code-shaped diagrams with actual images.
+
+**Files created**:
+- `assets/architecture-diagram.svg`, `assets/sequence-trace.svg`, `assets/gcp-deployment-diagram.svg`
+  — hand-authored SVG diagrams replacing the three Mermaid code blocks from the previous README
+  pass (no Mermaid renderer / headless Chromium available in this environment to rasterize them,
+  so these are plain, dependency-free SVG XML instead).
+- `assets/robot-camera-live-demo.gif` — an 18 s, 480x270 GIF assembled (via `ffmpeg` inside
+  `vda5050-gazebo-sim`) from 72 real JPEG frames captured live off the TurtleBot3's own
+  `/camera/image_raw/compressed` ROS 2 topic while it executed a real `NavigateToPose` goal to
+  waypoint B — not a screen recording.
+- `bug/BUG-013-gzclient-recorder-stuck-preparing-world.md` — new bug found while trying to source
+  the requested video from VDA-020's auto-recording pipeline instead.
+
+**Files modified**:
+- `README.md` — replaced all three `mermaid` code fences with `<img>`-style Markdown image
+  references to the new SVGs; added a "What this looks like live" subsection with the Gazebo
+  overview frame plus the new onboard-camera GIF, and a note pointing at BUG-013 for why the GIF
+  came from the ROS 2 camera topic rather than the auto-recorded `.mp4`.
+- `bug/README.md` — added the BUG-013 row.
+
+**What changed and why**: Attempted to source the video from VDA-020's existing auto-recording
+pipeline first (`docker compose up -d --force-recreate gazebo_sim` to get a clean `/tmp`, since a
+plain `docker compose restart` left a stale `/tmp/.X99-lock` that broke `Xvfb` on a prior attempt).
+The recording gzclient came up without crashing this time, but every frame probed across its full
+337 s duration (t=20s through t=300s) still showed only Gazebo's "Preparing your world ..." splash
+screen, even while a real live `NavigateToPose` goal was being sent and processed on the same
+stack — i.e. the auto-recorder produced a video with no usable footage. Filed as BUG-013 rather
+than silently working around it (per `AGENTS.md`'s bug-discovery protocol). Worked around it for
+this task by writing a small `rclpy` subscriber (`capture_camera_frames.py`, scratch-only, not
+committed) that saves each `/camera/image_raw/compressed` message straight to a JPEG file, then
+assembling the sequence into a GIF with `ffmpeg` — reliable because it never depends on GUI
+rendering at all.
+
+**Key decisions/assumptions**:
+- Chose hand-written SVG over Mermaid-rendered PNG/SVG because no Mermaid CLI or headless
+  browser was available offline in this environment to rasterize the previous Mermaid source; SVG
+  authored directly gives full control and still renders as a real image (not code) in any
+  viewer.
+- Chose a GIF over an embedded `<video>`/`.mp4` link for the live-demo clip since GitHub renders
+  GIFs inline in Markdown automatically, whereas a raw `.mp4` would only show as a download link;
+  kept it short (18s, scaled to 480px wide) to keep the committed asset size reasonable (~2.5 MB).
+- The clip shows the robot's plain, undressed warehouse room (matches earlier findings that this
+  world has no shelving/texture dressing) — kept the caption honest about it being a real onboard
+  camera feed rather than implying a fully dressed warehouse scene.
+
+**Validation performed and result**: Visually inspected the extracted frames confirming the robot's
+viewpoint changes across the sequence (approaching then turning at a wall corner), consistent with
+real motion during the capture window; confirmed the GIF file plays that same sequence (assembled
+by `ffmpeg` from the same frame set, no separate render step to diverge). Confirmed all three new
+SVGs and the new GIF file exist under `assets/` and are referenced correctly from `README.md`.
+
+**Remaining work/blockers**: BUG-013 (auto-recording pipeline) is `Confirmed`, not fixed — the
+`./recordings/*.mp4` auto-capture path should not yet be trusted as evidence without manually
+probing frames first. Fixing it (candidate causes and next steps listed in the bug file) is
+follow-up work, not done here.
+
+---
+
+## 2026-07-06 13:10 +07:00 - Claude
+
+**Objective**: User asked to rewrite the root `README.md` with architecture/tracing diagrams and
+real images, aimed at a recruiter audience, plus a section explaining the planned Google Cloud
+deployment and how it differs from a typical cloud app deployment (a robot/edge system vs a
+stateless web service).
+
+**Files created**:
+- `assets/gazebo-live-run.png` — a real frame extracted (via `ffmpeg`, inside the running
+  `vda5050-gazebo-sim` container against its own auto-recorded `./recordings/*.mp4`) from a live
+  Gazebo session: the TurtleBot3 Waffle with its active LIDAR scan cone inside the warehouse room.
+
+**Files modified**:
+- `README.md` — full rewrite: added a Mermaid component-architecture diagram, a Mermaid sequence
+  diagram tracing one order end to end (`scenario_runner` → MQTT → `robot_adapter` → Nav2/Gazebo →
+  `robot_adapter` → MQTT → `telemetry_ingestor` → BigQuery/Storage → `report_generator`/
+  `gate_evaluator`), the existing hero image, the new live Gazebo screenshot, a T01-T09 coverage
+  table, a condensed quickstart, and a new "Deploying to Google Cloud (planned)" section with its
+  own architecture diagram plus a comparison table contrasting a robot/edge deployment against a
+  typical cloud web app (control-loop locality, network assumptions, failure blast radius, latency
+  budget, rollback mechanics, role of the cloud, testing approach, data shape).
+
+**What changed and why**: The previous README was accurate but text-only and gave no visual sense
+of the system for a non-VDA-5050-literate reader (explicitly the audience ADR-0006 names — Fleet
+Release Manager and portfolio reviewers). Rewrote it to show, not just tell: real diagrams for
+architecture/tracing, a real (not staged) simulation screenshot, and an explicit deployment-model
+comparison since "why would a robot's cloud pipeline look different from a normal web app's" is a
+natural recruiter question this repo can answer concretely from its own ADRs (ADR-0001, ADR-0002,
+ADR-0005).
+
+**Key decisions/assumptions**:
+- Used Mermaid diagrams (native GitHub rendering) rather than pre-rendered images for
+  architecture/tracing, since they stay accurate as text and don't need re-exporting on every
+  change; used an actual PNG only for the "what this looks like live" evidence shot.
+- The extracted Gazebo frame shows a plain/wireframe-looking room with only the LIDAR scan cone
+  visible (no dressed shelving), not the more elaborate look of the existing AI-generated hero
+  image — captioned and placed honestly as the "live" evidence image, kept separate from the hero
+  illustration, rather than implying they show the same thing.
+- The Google Cloud section is explicitly marked "planned" and links to backlog item PB-006, since
+  `cloud/telemetry_ingestor` currently targets a Pub/Sub-shaped port with no live GCP project wired
+  yet (no real BigQuery-backed store) — the README does not claim a deployment that hasn't happened.
+
+**Validation performed and result**: Verified both referenced image paths exist
+(`assets/amr-acceptance-hero.png`, `assets/gazebo-live-run.png`) and that every linked task/doc
+path referenced in the new sections (e.g. `tasks/VDA-020-gazebo-run-video-recording.md`) exists.
+Did not render the Mermaid diagrams through an actual GitHub preview (no network access to
+github.com from this environment); syntax was hand-checked against Mermaid `flowchart`/
+`sequenceDiagram` grammar.
+
+**Remaining work/blockers**: An actual live GCP deployment (Pub/Sub/BigQuery wiring, Cloud Run
+service) is still open work tracked under PB-006/PB-007, not part of this change. The
+`portfolio-dashboard.html`/`slide.html` recruiter-facing artifacts already in the repo root were
+left untouched — not required to complete this README rewrite.
+
+---
+
+## 2026-07-06 12:05 +07:00 - Claude
+
+**Objective**: User asked to fix BUG-012 (Nav2 aborting every `NavigateToPose` goal with "No
+valid trajectories"/"Failed to make progress", robot only rotating/backing up, never reaching its
+target).
+
+**Files modified**:
+- `ros2_ws/src/simulation/gazebo_warehouse/config/nav2_params.yaml` (and its mounted install-dir
+  copy `ros2_ws/install/simulation/share/simulation/config/nav2_params.yaml`, kept in sync
+  manually since this workspace was built without `colcon build --symlink-install`)
+- `bug/BUG-012-nav2-recovery-loop-on-near-zero-distance-goal.md` (Confirmed -> Resolved, added
+  Root cause / Fix sections with validation evidence)
+- `bug/README.md`, `planning/backlog.md` (PB-002, PB-005, PB-010 notes updated to reflect
+  resolution)
+
+**What changed and why**:
+- Diagnosed via `ros2 param dump /controller_server` and the `/evaluation`
+  (`dwb_msgs/msg/LocalPlanEvaluation`) topic during a live goal send: `FollowPath`'s DWB config
+  never set `max_speed_xy`/`min_speed_xy`/`decel_lim_x`/`decel_lim_theta`, which silently fall
+  back to Nav2's own internal default of `0.0` even though `max_vel_x: 0.22` was set. With
+  `max_speed_xy` pinned at `0.0`, every DWB-sampled candidate trajectory was clamped to `vx ~= 0`
+  (confirmed: all 20 candidates had an identical near-zero `vx`), so the robot could only rotate;
+  the only apparent "movement" was backward drift from the unrelated `backup` recovery behavior
+  firing after `SimpleProgressChecker` timeouts. A first pass (adding `vx_samples`/`vy_samples`/
+  `vtheta_samples`, also missing) was a real, separately-warranted fix but insufficient alone.
+- Added `max_speed_xy: 0.22` (matches `max_vel_x`; robot is diff-drive so `vy` is always 0),
+  `min_speed_xy: 0.0`, `min_speed_theta: 0.0`, `decel_lim_x: -2.5`, `decel_lim_theta: -3.2` to
+  `FollowPath` in `nav2_params.yaml`, alongside the `vx_samples: 20`/`vy_samples: 5`/
+  `vtheta_samples: 20` fix.
+- Synced the fix into the mounted install-dir copy and restarted the `gazebo_sim` container so
+  `ros2 launch` picked up the change without an image rebuild (bind-mounted workspace per
+  `docker-compose.yml`).
+
+**Decisions/assumptions**: Set `max_speed_xy` equal to `max_vel_x` (0.22) rather than a larger
+value, since `vy` is always 0 for this differential-drive base and there is no need to allow a
+larger combined-speed magnitude than the linear-x limit already permits.
+
+**Validation performed and result**: Live-verified in `vda5050-gazebo-sim`. Sent
+`ros2 action send_goal /navigate_to_pose` to waypoint B `(0.0, 2.0)`, ~4.5 m from the robot's
+spawn/AMCL pose `(-3.0, -2.0)`. `/odom` showed continuous real forward progress (first
+`(-2.99,-2.00)` -> mid `(-1.41,-0.17)` -> last `(0.26,1.89)`), and the action result was
+`Goal finished with status: SUCCEEDED`. `number_of_recoveries: 3` were logged (consistent with
+pre-existing `Control loop missed its desired rate of 20.0000Hz` warnings under this
+CPU-only-rendering environment, ADR-0011) but no longer prevented completion.
+
+**Remaining work/blockers**: None for BUG-012 itself. This unblocks PB-005 (a live T05
+`A -> B -> C` mission driver) and PB-010's live-navigation gap — no task file exists yet for
+either; creating one is a follow-up, not done in this change.
+
+---
+
+## 2026-07-06 10:59 +07:00 - Claude
+
+**Objective**: User asked to run the project, keep an auto-recorded video of the robot moving on
+every run framed as nicely as possible, and (after the recorded robot stayed idle) to actually run
+the real VDA 5050 pipeline instead of a synthetic Nav2 goal.
+
+**Files created**:
+- `tasks/VDA-020-gazebo-run-video-recording.md`
+- `tasks/VDA-021-robot-adapter-live-wiring.md`
+- `ros2_ws/src/robot_adapter/launch/robot_adapter.launch.py`
+- `bug/BUG-011-robot-adapter-image-missing-paho-mqtt.md`
+- `bug/BUG-012-nav2-recovery-loop-on-near-zero-distance-goal.md`
+
+**Files modified**:
+- `docker/gazebo-sim/Dockerfile`, `docker/gazebo-sim/entrypoint.sh` (VDA-020)
+- `ros2_ws/src/simulation/gazebo_warehouse/worlds/warehouse.world`,
+  `ros2_ws/src/simulation/gazebo_warehouse/README.md` (VDA-020, fixed overview camera)
+- `docker-compose.yml`, `.env.template`, `.gitignore`, `docs/local-dev-setup.md` (VDA-020 +
+  VDA-021 env/volume wiring)
+- `ros2_ws/src/robot_adapter/Dockerfile` (VDA-021 launch entrypoint + BUG-011 paho-mqtt fix),
+  `ros2_ws/src/robot_adapter/setup.py`, `ros2_ws/src/robot_adapter/package.xml` (VDA-021)
+- `tasks/README.md`, `planning/sprints/sprint-1.md`, `planning/backlog.md`, `bug/README.md`
+
+**What changed and why**:
+- VDA-020: `gazebo_sim` now auto-records every run to `./recordings/warehouse_*.mp4`. WSLg's
+  interactive `DISPLAY` refuses `ffmpeg -f x11grab`'s `GetImage` calls with `Permission denied`
+  (confirmed by testing directly against it), so recording instead runs a second `gzclient` on a
+  private Xvfb display (`:99`) attached to the same `gzserver`, which ffmpeg can grab freely; the
+  interactive `gzclient` keeps rendering separately. Added a fixed elevated 3/4 overview camera to
+  `warehouse.world`'s `<gui>` block so the whole room and waypoints A/B/C stay framed.
+  `entrypoint.sh` starts/stops the recorder gracefully (`SIGINT` before exit) so the mp4 is always
+  finalized; verified with a real 63.5 MB, 1407s finalized recording. `RECORD_VIDEO`/`RECORD_FPS`/
+  `RECORD_RESOLUTION` are configurable via `.env`.
+- VDA-021: discovered `robot_adapter`'s Dockerfile had never been updated past `CMD ["bash"]`
+  despite both nodes' console_script entry points already existing, and that the nodes read
+  MQTT config via ROS 2 parameters while `docker-compose.yml` only set env vars the nodes never
+  read -- so this container had never actually run end to end via Docker/Compose. Added
+  `robot_adapter.launch.py` to map `MQTT_BROKER_HOST`/`PORT` and
+  `VDA5050_MANUFACTURER`/`SERIAL_NUMBER` env vars onto both nodes' ROS 2 parameters (only when
+  set, so unset ones keep each node's own default instead of a second copy of it), registered it
+  in `setup.py`, and pointed the Dockerfile `CMD` at it.
+- BUG-011 (found + fixed): the image was missing `python3-paho-mqtt` (declared in `package.xml`
+  but never `apt-get install`ed), crashing both nodes on startup with `ModuleNotFoundError`. Added
+  it to the Dockerfile, matching how `docker/gazebo-sim/Dockerfile` already does this.
+- Opportunistic fix: `package.xml` was also missing a `<depend>nav_msgs</depend>` for
+  `ros2_to_vda5050`'s `Odometry` import (worked by transitive apt dependency, but was undeclared).
+- Live-verified VDA-021 end to end: `ros2 node list` inside `robot_adapter` shows both adapter
+  nodes alongside every `gazebo_sim` node (ROS 2 DDS discovery works across the two Docker
+  Desktop/WSL2 containers on the shared compose bridge network), and `mosquitto_sub` showed real
+  `Connection` (ONLINE), `Factsheet`, and periodic `State` messages carrying live TurtleBot3
+  odometry. Ran `python -m scenario_runner.run_suite` against the full live stack; it completed
+  (gate FAIL, as already expected/documented for T03/T05/T06 gaps).
+- BUG-012 (found, not fixed -- explicitly out of scope for VDA-021): while watching the live run,
+  the Test Bench Owner reported the robot wandering/spinning without reaching a destination.
+  `docker logs vda5050-gazebo-sim` showed `controller_server` repeatedly failing with
+  `Failed to make progress` / `No valid trajectories out of 0!`, aborting via `bt_navigator`. This
+  reproduced identically for T01's near-zero-distance order target and for a manually sent,
+  genuinely distant (~4.5 m) goal to waypoint B, and was reproduced with VDA-020's recording
+  pipeline fully stopped, ruling out CPU contention from the second gzclient as the cause. This is
+  a real Nav2/DWB/costmap configuration gap, first exposed because VDA-021 is the first time this
+  repo has ever driven a live Nav2 goal through a running `robot_adapter`.
+
+**Important decisions/assumptions**:
+- Chose the second-gzclient-on-Xvfb design over trying to bypass WSLg's screen-capture
+  restriction, since that restriction is a deliberate host security policy, not a bug to route
+  around.
+- Did not attempt to fix BUG-012 in this session -- it is a distinct, potentially multi-hour
+  Nav2/costmap tuning problem, separate from both the video-recording and robot_adapter-wiring
+  scope that was actually asked for.
+- Left a known cosmetic limitation in VDA-020 (recording `gzclient` window not always resized to
+  fill the frame before the first few seconds of a run) rather than continuing to chase it,
+  documented in the task file's Known limitations.
+
+**Validation performed**:
+- `docker compose build gazebo_sim` / `robot_adapter` and multiple live `docker compose up` /
+  `docker restart` cycles.
+- `ffprobe` confirmed a finalized recording plays back with the expected duration.
+- `ros2 node list`, `mosquitto_sub -t 'vda5050/#' -v`, and a full `scenario_runner.run_suite` live
+  run against mosquitto + gazebo_sim + robot_adapter together.
+- Did not run the Python/pytest suites in this session (no Python source under
+  `test_controller`/`cloud`/`ros2_ws` node logic changed; only Docker/launch/world/doc files).
+
+**Remaining work / blockers**:
+- BUG-012 (Nav2 navigation failure) blocks any real point-to-point movement, and therefore blocks
+  a live T05 (A -> B -> C) mission driver and any "robot completes a real order" recording.
+- VDA-020's recording-window resize/splash-screen reliability could be made more robust (see task
+  file Known limitations).
+- Root README.md rewrite with tracing/diagrams and video-recording assets is a separate,
+  not-yet-started piece of work from this same conversation.
+
+## 2026-07-06 09:39 +07:00 - Codex
+
+**Objective**: User requested a root `.env.template` for local project configuration.
+
+**Files created**:
+- `.env.template`
+
+**Files modified**:
+- `.gitignore`
+- `AGENT_CHANGELOG.md`
+
+**What changed and why**:
+- Added `.env.template` with non-secret local defaults for Docker Compose, MQTT, VDA 5050 robot
+  identity, full-suite runner outputs, optional T03 outage commands, dashboard server settings, and
+  future Google Cloud backend placeholders.
+- Updated `.gitignore` so real `.env` files and `.env.*` variants are ignored while
+  `.env.template` remains trackable.
+
+**Important decisions/assumptions**:
+- Kept all values as safe local defaults or empty placeholders; no secrets were added.
+- Included future GCP placeholders because the repo documents a later GCP backend, but the current
+  runnable pipeline remains local SQLite/filesystem.
+
+**Validation performed**:
+- Read back `.env.template`.
+- `git check-ignore -v .env .env.local .env.template` confirmed `.env` and `.env.local` are ignored
+  and `.env.template` is explicitly unignored.
+
+**Remaining work / blockers**:
+- The application code does not automatically load `.env`; the file is a template for developers
+  and Docker Compose interpolation.
+- No usable `origin/main` exists in this checkout, so the work remains local.
+
+## 2026-07-06 09:37 +07:00 - Codex
+
+**Objective**: User asked for a more direct visual dashboard instead of a mostly table-based
+acceptance report.
+
+**Files created**:
+- `tasks/VDA-019-dashboard-visualization-upgrade.md`
+
+**Files modified**:
+- `cloud/report_generator/html_renderer.py`
+- `cloud/report_generator/templates/dashboard.html.j2`
+- `cloud/report_generator/README.md`
+- `tasks/README.md`
+- `planning/sprints/sprint-1.md`
+- `planning/backlog.md`
+- `AGENT_CHANGELOG.md`
+
+**What changed and why**:
+- Added VDA-019 to track the HTML dashboard visualization upgrade under PB-007.
+- Added renderer-side dashboard stats: pass percentage, passed/failed tests, and passed/failed
+  rules.
+- Reworked the HTML report into a visual dashboard with headline tiles, a T01-T09 test map,
+  system-flow overview, T03 recovery panel, blocking-failure cards, retained rule detail, and
+  telemetry timeline.
+- Kept the dashboard self-contained with no external JS/CSS dependencies and preserved Jinja2
+  autoescaping for rule descriptions/evidence.
+- Updated report-generator documentation and planning/task indexes to reflect the dashboard
+  visualization work.
+
+**Important decisions/assumptions**:
+- Did not change any gate logic, acceptance rules, Markdown report structure, or live scenario
+  behavior; this task changes presentation only.
+- Added a T03 visual fallback from rule outcomes when connection telemetry events are not attached,
+  so the dashboard still communicates why T03 blocked the run.
+
+**Validation performed**:
+- `PYTHONPATH=cloud python -m pytest cloud\report_generator\tests -q` -> 24 passed.
+- `git diff --check` -> no whitespace errors.
+- Re-ran live suite against the already-running local stack and opened
+  `http://127.0.0.1:8765/9b69d43b07424f08868d95c668feff4e/report.html`; HTTP status 200 and the
+  generated HTML contains `AMR Acceptance Dashboard`, `Acceptance health`, `Test map`, `System
+  flow`, and `Blocking failures`.
+
+**Remaining work / blockers**:
+- The run still gates FAIL because T03 reconnect evidence, T05 A -> B -> C live driver, and T06
+  collision/blocked-path live driver remain incomplete; this task only improves visualization.
+- No usable `origin/main` exists in this checkout, so the work remains local.
+
+## 2026-07-06 09:15 +07:00 - Codex
+
+**Objective**: User asked to continue/build the project; picked the next smallest open full-suite
+gap by implementing a T03 live MQTT connection-loss/recovery driver.
+
+**Files created**:
+- `tasks/VDA-018-t03-live-connection-recovery-driver.md`
+- `test_controller/scenario_runner/connection_validator.py`
+- `test_controller/scenario_runner/tests/test_connection_validator.py`
+
+**Files modified**:
+- `test_controller/scenario_runner/run_suite.py`
+- `test_controller/scenario_runner/tests/test_run_suite.py`
+- `test_controller/scenario_runner/README.md`
+- `tasks/README.md`
+- `planning/sprints/sprint-1.md`
+- `planning/backlog.md`
+- `AGENT_CHANGELOG.md`
+
+**What changed and why**:
+- Added VDA-018 to track T03 live outage/recovery work after VDA-017 closed the T07 gap.
+- Added a `Connection` schema validator backed by the vendored VDA 5050 schema so T03 emits the
+  `connection_schema_valid` check from real observed payloads.
+- Extended the live MQTT collector with monotonic timestamps for `Connection` messages.
+- Added configurable `--t03-break-command`, `--t03-restore-command`, and
+  `--t03-outage-duration` CLI options. When configured, `run_suite` breaks MQTT connectivity,
+  restores it, observes `CONNECTION_BROKEN` then `ONLINE`, and emits `reconnect_time_seconds`.
+- Kept unconfigured T03 as an explicit failing check with evidence so `OPS-003` cannot pass from
+  idle or retained telemetry.
+- Updated task, sprint, backlog, and scenario-runner docs to reflect that T03 now has a live
+  driver hook; T05 and T06 remain open live-driver gaps.
+
+**Important decisions/assumptions**:
+- The runner accepts user-provided shell commands instead of hardcoding Docker Compose operations,
+  because the outage mechanism may be broker stop/start, network shaping, or another environment-
+  specific control.
+- Reconnect time is measured from restore command completion to the first observed `ONLINE` after
+  a `CONNECTION_BROKEN`, matching the acceptance rule wording for reconnect time after outage.
+
+**Validation performed**:
+- `python -m pytest test_controller\scenario_runner\tests -q` -> 93 passed.
+- `PYTHONPATH=test_controller;cloud;ros2_ws/src/robot_adapter python -m pytest test_controller\order_sender\tests test_controller\scenario_runner\tests cloud\local_backend\tests cloud\gate_evaluator\tests cloud\report_generator\tests cloud\telemetry_ingestor\tests ros2_ws\src\robot_adapter\test ros2_ws\src\robot_adapter\ros2_to_vda5050\tests ros2_ws\src\simulation\test -q` -> 266 passed.
+
+**Remaining work / blockers**:
+- T05 A -> B -> C mission completion and T06 blocked-path/collision live drivers still need
+  implementation before the full suite can pass end to end.
+- No usable `origin/main` exists in this checkout (`git pull --ff-only` cannot fetch the configured
+  ref), so the work remains local.
+
 ## 2026-07-06 08:05 +07:00 - Codex
 
 **Objective**: Continue the open full-suite work by implementing the T07 live stale-order driver

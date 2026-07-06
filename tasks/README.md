@@ -24,6 +24,11 @@ added to the table below in the same operation (see `AGENTS.md` → Task index u
 | VDA-015 | Scenario runner gate-check exporter | Done | sprint-1 | Backlog item PB-001; emits the `robotId`/`checks` payload consumed by gate/report pipeline; live runner orchestration still follow-up |
 | VDA-016 | Full-suite live orchestration | Done | sprint-1 | Backlog item PB-001; live run executed; gate FAILs honestly for T03/T05/T06/T07 gaps instead of false PASS |
 | VDA-017 | T07 live stale-order driver | Done | sprint-1 | Backlog items PB-001/PB-004; `run_suite` now sends a newer update then stale resend and validates State does not regress |
+| VDA-018 | T03 live connection recovery driver | Done | sprint-1 | Backlog items PB-001/PB-005; `run_suite` can break/restore MQTT via configured commands and score `connection_schema_valid` + `reconnect_time_seconds` |
+| VDA-019 | Dashboard visualization upgrade | Done | sprint-1 | Backlog item PB-007; HTML report now shows visual score tiles, T01-T09 map, flow overview, and failure cards |
+| VDA-020 | Auto-record gazebo_sim runs to video | Done | sprint-1 | Backlog item PB-010; second-gzclient-on-Xvfb + ffmpeg recorder in `docker/gazebo-sim/entrypoint.sh` (WSLg's interactive DISPLAY blocks raw x11grab) plus a fixed overview camera in `warehouse.world`; live-verified with a real finalized mp4 |
+| VDA-021 | Wire robot_adapter to run for real | Done | sprint-1 | Backlog item PB-002; robot_adapter now actually launches both nodes end to end (MQTT+ROS2 DDS verified live); found and fixed BUG-011, found BUG-012 (Nav2 navigation failure, resolved) |
+| VDA-022 | Deploy real Google Cloud telemetry infrastructure | Done | sprint-1 | Backlog item PB-006; real Pub/Sub topic + BigQuery table + GCS bucket provisioned in project `fair-yew-499804-r2`, `telemetry_ingestor.live_runner` streams real MQTT traffic into them, live-verified |
 
 See `planning/sprints/sprint-1.md` for the remaining planned first tasks — create each task file
 when it is actually picked up.

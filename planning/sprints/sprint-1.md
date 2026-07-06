@@ -24,6 +24,11 @@ end to end.
 | VDA-015: scenario runner gate-check exporter | PB-001 | Done |
 | VDA-016: full-suite live orchestration | PB-001 | Done |
 | VDA-017: T07 live stale-order driver | PB-001/PB-004 | Done |
+| VDA-018: T03 live connection recovery driver | PB-001/PB-005 | Done |
+| VDA-019: dashboard visualization upgrade | PB-007 | Done |
+| VDA-020: auto-record gazebo_sim runs to video | PB-010 | Done |
+| VDA-021: wire robot_adapter to run for real | PB-002 | Done |
+| VDA-022: deploy real Google Cloud telemetry infrastructure | PB-006 | Done |
 
 VDA-005 through VDA-013 were picked up opportunistically alongside the planned VDA-001..004 as
 independent, non-conflicting workstreams (each in its own worktree/branch; all merged to `main`
