@@ -66,8 +66,16 @@ controller_server:
       max_vel_theta: 2.75
       min_vel_x: -0.22
       min_vel_theta: -2.75
+      max_speed_xy: 0.22
+      min_speed_xy: 0.0
+      min_speed_theta: 0.0
       acc_lim_x: 2.5
       acc_lim_theta: 3.2
+      decel_lim_x: -2.5
+      decel_lim_theta: -3.2
+      vx_samples: 20
+      vy_samples: 5
+      vtheta_samples: 20
       RotateToGoal.scale: 32.0
       Oscillation.scale: 0.05
       BaseObstacle.scale: 0.02
