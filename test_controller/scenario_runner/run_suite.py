@@ -32,6 +32,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import subprocess
 import sys
 import time
 import uuid
@@ -76,6 +77,7 @@ from scenario_runner.gate_checks import (
     metric_check,
 )
 
+from scenario_runner.connection_validator import validate_connection_messages
 from scenario_runner.state_message_validator import validate_state_message
 from scenario_runner.stale_order_validator import validate_stale_order_rejected
 
@@ -90,6 +92,8 @@ _DEFAULT_SOFTWARE_VERSION = "unknown"
 _STATE_TIMEOUT_S = 20.0
 _FACTSHEET_TIMEOUT_S = 15.0
 _CONNECTION_TIMEOUT_S = 10.0
+_T03_OUTAGE_DURATION_S = 10.0
+_T03_RECOVERY_TIMEOUT_S = 10.0
 _T07_OBSERVATION_WINDOW_S = 3.0
 
 # ---------------------------------------------------------------------------
@@ -121,6 +125,7 @@ class _MqttCollector:
 
         self.states: list[dict[str, Any]] = []
         self.connections: list[dict[str, Any]] = []
+        self.connection_events: list[tuple[float, dict[str, Any]]] = []
         self.factsheet: dict[str, Any] | None = None
 
         self._client = mqtt.Client(
@@ -167,6 +172,7 @@ class _MqttCollector:
             _LOG.debug("State #%d received", len(self.states))
         elif message.topic == conn_topic:
             self.connections.append(payload)
+            self.connection_events.append((time.monotonic(), payload))
             _LOG.debug("Connection #%d received", len(self.connections))
         elif message.topic == fact_topic:
             self.factsheet = payload
@@ -195,6 +201,7 @@ class LiveMqttBackend(FullSuiteBackend):
         port: MQTT broker TCP port.
         state_timeout_s: Seconds to wait for each State message.
         factsheet_timeout_s: Seconds to wait for a Factsheet message.
+        t03_outage_driver: Optional driver used to break/restore MQTT for T03.
     """
 
     def __init__(
@@ -205,6 +212,7 @@ class LiveMqttBackend(FullSuiteBackend):
         port: int = DEFAULT_MQTT_PORT,
         state_timeout_s: float = _STATE_TIMEOUT_S,
         factsheet_timeout_s: float = _FACTSHEET_TIMEOUT_S,
+        t03_outage_driver: "_MqttOutageDriver | None" = None,
     ) -> None:
         self._manufacturer = manufacturer
         self._serial_number = serial_number
@@ -212,6 +220,7 @@ class LiveMqttBackend(FullSuiteBackend):
         self._port = port
         self._state_timeout_s = state_timeout_s
         self._factsheet_timeout_s = factsheet_timeout_s
+        self._t03_outage_driver = t03_outage_driver
 
     def run_candidate_suite(self, context: SuiteRunContext) -> list[ScenarioCheck]:
         """Run T01-T07 for one software version candidate.
@@ -268,8 +277,8 @@ class LiveMqttBackend(FullSuiteBackend):
             # T02 — state message validity
             checks.append(self._check_state_schema(collector))
 
-            # T03 — connection loss recovery (observational — reports best-effort)
-            checks.append(self._check_connection(collector))
+            # T03 — connection loss recovery
+            checks.extend(self._run_t03(collector))
 
             # T04 — factsheet available
             checks.append(self._check_factsheet(collector))
@@ -381,25 +390,55 @@ class LiveMqttBackend(FullSuiteBackend):
             evidence=tuple(result.errors),
         )
 
-    def _check_connection(self, collector: _MqttCollector) -> ScenarioCheck:
-        """T03 — validate that at least one Connection message was received."""
-        has_connection = bool(collector.connections)
-        # Validate schema of first connection message if available
-        if has_connection:
-            conn = collector.connections[0]
-            schema_ok = "connectionState" in conn
-            return ScenarioCheck(
+    def _run_t03(self, collector: _MqttCollector) -> list[ScenarioCheck]:
+        """T03 — simulate MQTT outage/recovery and emit both T03 gate checks."""
+        if self._t03_outage_driver is None:
+            return [
+                ScenarioCheck(
+                    test_case=TEST_T03_CONNECTION_LOSS_RECOVERY,
+                    check=CHECK_CONNECTION_SCHEMA_VALID,
+                    value=False,
+                    evidence=("T03 MQTT outage/recovery driver is not configured.",),
+                ),
+                metric_check(
+                    test_case=TEST_T03_CONNECTION_LOSS_RECOVERY,
+                    check=CHECK_RECONNECT_TIME_SECONDS,
+                    value=999.0,
+                    evidence=("T03 MQTT outage/recovery driver is not configured.",),
+                ),
+            ]
+
+        result = self._t03_outage_driver.run(collector)
+        schema_result = validate_connection_messages(result.connection_payloads)
+        schema_evidence = tuple(schema_result.errors)
+        if result.driver_error is not None:
+            schema_evidence = (*schema_evidence, result.driver_error)
+        elif schema_result.valid:
+            schema_evidence = (
+                "Observed schema-valid Connection messages during T03 outage/recovery.",
+            )
+
+        metric_evidence = tuple(result.recovery_errors)
+        if not metric_evidence and result.reconnect_time_seconds <= _CONNECTION_TIMEOUT_S:
+            metric_evidence = (
+                f"Observed CONNECTION_BROKEN then ONLINE in "
+                f"{result.reconnect_time_seconds:.3f}s after restore.",
+            )
+
+        return [
+            ScenarioCheck(
                 test_case=TEST_T03_CONNECTION_LOSS_RECOVERY,
                 check=CHECK_CONNECTION_SCHEMA_VALID,
-                value=schema_ok,
-                evidence=() if schema_ok else ("connectionState field missing",),
-            )
-        return ScenarioCheck(
-            test_case=TEST_T03_CONNECTION_LOSS_RECOVERY,
-            check=CHECK_CONNECTION_SCHEMA_VALID,
-            value=False,
-            evidence=("No Connection message observed",),
-        )
+                value=schema_result.valid and result.driver_error is None,
+                evidence=schema_evidence,
+            ),
+            metric_check(
+                test_case=TEST_T03_CONNECTION_LOSS_RECOVERY,
+                check=CHECK_RECONNECT_TIME_SECONDS,
+                value=result.reconnect_time_seconds,
+                evidence=metric_evidence,
+            ),
+        ]
 
     def _check_factsheet(self, collector: _MqttCollector) -> ScenarioCheck:
         """T04 — validate the Factsheet message."""
@@ -519,32 +558,110 @@ class LiveMqttBackend(FullSuiteBackend):
 
 
 # ---------------------------------------------------------------------------
-# Reconnect time check — added separately as a required gate check
+# T03 MQTT outage driver
 # ---------------------------------------------------------------------------
 
 
-def _reconnect_time_check(collector: _MqttCollector) -> ScenarioCheck:
-    """Build the OPS-003 reconnect_time_seconds check.
+class _T03OutageResult:
+    """Observed T03 outage/recovery result."""
 
-    Uses a failing sentinel when no outage was simulated; otherwise OPS-003
-    could pass without the T03 outage/recovery scenario being exercised.
-    """
-    reconnect_seconds = 999.0
-    evidence = ("T03 MQTT outage/recovery was not simulated by run_suite.",)
-    for i, conn in enumerate(collector.connections):
-        state = conn.get("connectionState", "")
-        if state in ("CONNECTION_BROKEN", "OFFLINE") and i + 1 < len(collector.connections):
-            next_conn = collector.connections[i + 1]
-            if next_conn.get("connectionState") == "ONLINE":
-                # Attempt to parse observed_at timestamps if available
-                reconnect_seconds = 5.0  # conservative estimate when not timed
-                evidence = ()
-    return metric_check(
-        test_case=TEST_T03_CONNECTION_LOSS_RECOVERY,
-        check=CHECK_RECONNECT_TIME_SECONDS,
-        value=reconnect_seconds,
-        evidence=evidence,
-    )
+    def __init__(
+        self,
+        connection_payloads: list[dict[str, Any]],
+        reconnect_time_seconds: float,
+        recovery_errors: tuple[str, ...],
+        driver_error: str | None = None,
+    ) -> None:
+        self.connection_payloads = connection_payloads
+        self.reconnect_time_seconds = reconnect_time_seconds
+        self.recovery_errors = recovery_errors
+        self.driver_error = driver_error
+
+
+class _MqttOutageDriver:
+    """Runs user-provided commands to break and restore the MQTT connection."""
+
+    def __init__(
+        self,
+        break_command: str,
+        restore_command: str,
+        outage_duration_s: float = _T03_OUTAGE_DURATION_S,
+        recovery_timeout_s: float = _T03_RECOVERY_TIMEOUT_S,
+        command_timeout_s: float = 30.0,
+    ) -> None:
+        self._break_command = break_command
+        self._restore_command = restore_command
+        self._outage_duration_s = outage_duration_s
+        self._recovery_timeout_s = recovery_timeout_s
+        self._command_timeout_s = command_timeout_s
+
+    def run(self, collector: _MqttCollector) -> _T03OutageResult:
+        """Break MQTT, restore it, and measure restore-to-ONLINE recovery."""
+        start_index = len(collector.connection_events)
+        try:
+            self._run_command(self._break_command, "break")
+            time.sleep(self._outage_duration_s)
+            restore_started = time.monotonic()
+            self._run_command(self._restore_command, "restore")
+        except (OSError, subprocess.SubprocessError) as exc:
+            payloads = [payload for _, payload in collector.connection_events[start_index:]]
+            return _T03OutageResult(
+                connection_payloads=payloads,
+                reconnect_time_seconds=999.0,
+                recovery_errors=(f"T03 outage command failed: {exc}",),
+                driver_error=f"T03 outage command failed: {exc}",
+            )
+
+        deadline = restore_started + self._recovery_timeout_s
+        saw_broken = False
+        while time.monotonic() <= deadline:
+            events = collector.connection_events[start_index:]
+            saw_broken = saw_broken or any(
+                payload.get("connectionState") == "CONNECTION_BROKEN"
+                for _, payload in events
+            )
+            for observed_at, payload in events:
+                if saw_broken and payload.get("connectionState") == "ONLINE":
+                    return _T03OutageResult(
+                        connection_payloads=[event_payload for _, event_payload in events],
+                        reconnect_time_seconds=max(0.0, observed_at - restore_started),
+                        recovery_errors=(),
+                    )
+            time.sleep(0.1)
+
+        events = collector.connection_events[start_index:]
+        payloads = [payload for _, payload in events]
+        errors: list[str] = []
+        if not any(payload.get("connectionState") == "CONNECTION_BROKEN" for payload in payloads):
+            errors.append("No Connection message reported CONNECTION_BROKEN during the outage.")
+        if not any(payload.get("connectionState") == "ONLINE" for payload in payloads):
+            errors.append("No Connection message returned to ONLINE after restore.")
+        return _T03OutageResult(
+            connection_payloads=payloads,
+            reconnect_time_seconds=999.0,
+            recovery_errors=tuple(errors),
+        )
+
+    def _run_command(self, command: str, label: str) -> None:
+        completed = subprocess.run(
+            command,
+            shell=True,
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=self._command_timeout_s,
+        )
+        if completed.returncode != 0:
+            stderr = completed.stderr.strip()
+            stdout = completed.stdout.strip()
+            detail = stderr or stdout or f"exit code {completed.returncode}"
+            raise subprocess.CalledProcessError(
+                completed.returncode,
+                f"T03 {label} command",
+                output=completed.stdout,
+                stderr=detail,
+            )
+
 
 
 def _latest_state_with_order_identity(states: list[dict[str, Any]]) -> dict[str, Any] | None:
@@ -563,7 +680,7 @@ def _latest_state_with_order_identity(states: list[dict[str, Any]]) -> dict[str,
 
 
 class _InstrumentedBackend(LiveMqttBackend):
-    """Wraps LiveMqttBackend and injects the reconnect_time_seconds check."""
+    """Backward-compatible name for the live MQTT backend."""
 
     def _run_suite(self, context: SuiteRunContext) -> list[ScenarioCheck]:
         checks = []
@@ -579,8 +696,7 @@ class _InstrumentedBackend(LiveMqttBackend):
             checks.append(self._run_t01(context, collector))
             time.sleep(3)
             checks.append(self._check_state_schema(collector))
-            checks.append(self._check_connection(collector))
-            checks.append(_reconnect_time_check(collector))
+            checks.extend(self._run_t03(collector))
             checks.append(self._check_factsheet(collector))
             checks.append(self._check_mission(collector))
             checks.append(self._check_collision(collector))
@@ -636,6 +752,22 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Seconds to wait for each State message (default: 20)",
     )
     parser.add_argument(
+        "--t03-break-command",
+        default=None,
+        help="Shell command that breaks MQTT connectivity for T03.",
+    )
+    parser.add_argument(
+        "--t03-restore-command",
+        default=None,
+        help="Shell command that restores MQTT connectivity for T03.",
+    )
+    parser.add_argument(
+        "--t03-outage-duration",
+        type=float,
+        default=_T03_OUTAGE_DURATION_S,
+        help="Seconds to keep MQTT broken for T03 (default: 10).",
+    )
+    parser.add_argument(
         "--log-level",
         default="INFO",
         choices=["DEBUG", "INFO", "WARNING", "ERROR"],
@@ -686,6 +818,17 @@ def main(argv: list[str] | None = None) -> int:
         args.output_dir,
     )
 
+    t03_driver = None
+    if args.t03_break_command and args.t03_restore_command:
+        t03_driver = _MqttOutageDriver(
+            break_command=args.t03_break_command,
+            restore_command=args.t03_restore_command,
+            outage_duration_s=args.t03_outage_duration,
+        )
+    elif args.t03_break_command or args.t03_restore_command:
+        _LOG.error("Both --t03-break-command and --t03-restore-command are required for T03.")
+        return 2
+
     # Import here to avoid mandatory cloud import at module level
     from local_backend.local_pipeline import LocalPipelineConfig, make_local_artifact_generator
 
@@ -701,6 +844,7 @@ def main(argv: list[str] | None = None) -> int:
         host=args.host,
         port=args.port,
         state_timeout_s=args.state_timeout,
+        t03_outage_driver=t03_driver,
     )
 
     try:

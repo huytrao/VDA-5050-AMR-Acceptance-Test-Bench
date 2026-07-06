@@ -38,3 +38,12 @@ conformance-vs-mission tier split.
 `orderId`, then publishing a stale resend with a lower `orderUpdateId`. The runner validates the
 State messages observed after the stale resend with `validate_stale_order_rejected()` and emits the
 `stale_order_rejected` check consumed by `VDA-ORD-002`.
+
+## T03 live connection recovery driver (VDA-018)
+
+`scenario_runner.run_suite` can exercise T03 when launched with `--t03-break-command` and
+`--t03-restore-command`. The break command should interrupt MQTT connectivity for the robot under
+test; the restore command should re-enable it after the configured outage duration. The runner then
+validates observed `Connection` messages against the vendored schema and emits both
+`connection_schema_valid` and `reconnect_time_seconds`. If the commands are not configured, T03
+fails explicitly so `OPS-003` cannot pass from idle telemetry.

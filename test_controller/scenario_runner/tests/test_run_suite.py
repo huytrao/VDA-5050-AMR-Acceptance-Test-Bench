@@ -27,9 +27,9 @@ from scenario_runner.gate_checks import (
 )
 from scenario_runner.run_suite import (
     _InstrumentedBackend,
+    _MqttOutageDriver,
     _MqttCollector,
     _latest_state_with_order_identity,
-    _reconnect_time_check,
     main,
 )
 
@@ -81,32 +81,95 @@ def _make_collector_with_data(
     col = MagicMock(spec=_MqttCollector)
     col.states = states if states is not None else [_make_valid_state()]
     col.connections = connections if connections is not None else [{"connectionState": "ONLINE"}]
+    col.connection_events = [
+        (float(index), payload) for index, payload in enumerate(col.connections)
+    ]
     col.factsheet = factsheet
     return col
 
 
 # ---------------------------------------------------------------------------
-# _reconnect_time_check
+# T03 outage/recovery
 # ---------------------------------------------------------------------------
 
 
-def test_reconnect_time_check_no_outage_returns_zero():
+def _make_valid_connection(state: str = "ONLINE") -> dict[str, Any]:
+    return {
+        "headerId": 1,
+        "timestamp": "2026-07-06T00:00:00.000Z",
+        "version": "3.0.0",
+        "manufacturer": "vinrobotics_sim",
+        "serialNumber": "AMR-SIM-001",
+        "connectionState": state,
+    }
+
+
+def test_run_t03_without_driver_fails_explicitly():
+    backend = _make_backend()
     col = _make_collector_with_data(connections=[{"connectionState": "ONLINE"}])
-    check = _reconnect_time_check(col)
-    assert check.check == CHECK_RECONNECT_TIME_SECONDS
-    assert check.value == 999.0
-    assert any("not simulated" in e for e in check.evidence)
+    checks = backend._run_t03(col)
+    assert [check.check for check in checks] == [
+        CHECK_CONNECTION_SCHEMA_VALID,
+        CHECK_RECONNECT_TIME_SECONDS,
+    ]
+    assert all(check.value is False or check.value == 999.0 for check in checks)
+    assert all(any("not configured" in e for e in check.evidence) for check in checks)
 
 
-def test_reconnect_time_check_with_broken_then_online():
-    col = _make_collector_with_data(
-        connections=[
-            {"connectionState": "CONNECTION_BROKEN"},
-            {"connectionState": "ONLINE"},
-        ]
+def test_run_t03_with_driver_reports_schema_and_reconnect_metric():
+    driver = MagicMock()
+    driver.run.return_value.connection_payloads = [
+        _make_valid_connection("CONNECTION_BROKEN"),
+        _make_valid_connection("ONLINE"),
+    ]
+    driver.run.return_value.reconnect_time_seconds = 2.5
+    driver.run.return_value.recovery_errors = ()
+    driver.run.return_value.driver_error = None
+    backend = _InstrumentedBackend(
+        manufacturer="vinrobotics_sim",
+        serial_number="AMR-SIM-001",
+        t03_outage_driver=driver,
     )
-    check = _reconnect_time_check(col)
-    assert check.value > 0
+    col = _make_collector_with_data()
+
+    checks = backend._run_t03(col)
+
+    assert checks[0].check == CHECK_CONNECTION_SCHEMA_VALID
+    assert checks[0].value is True
+    assert checks[1].check == CHECK_RECONNECT_TIME_SECONDS
+    assert checks[1].value == 2.5
+
+
+def test_mqtt_outage_driver_measures_restore_to_online(monkeypatch):
+    col = _make_collector_with_data(connections=[])
+    monotonic_values = iter([10.0, 10.0])
+
+    def _fake_run(*_args: object, **_kwargs: object) -> MagicMock:
+        if not col.connection_events:
+            col.connection_events.append((1.0, _make_valid_connection("CONNECTION_BROKEN")))
+        else:
+            col.connection_events.append((10.2, _make_valid_connection("ONLINE")))
+        completed = MagicMock()
+        completed.returncode = 0
+        completed.stdout = ""
+        completed.stderr = ""
+        return completed
+
+    monkeypatch.setattr("scenario_runner.run_suite.subprocess.run", _fake_run)
+    monkeypatch.setattr("scenario_runner.run_suite.time.sleep", lambda _seconds: None)
+    monkeypatch.setattr("scenario_runner.run_suite.time.monotonic", lambda: next(monotonic_values))
+    driver = _MqttOutageDriver(
+        break_command="break",
+        restore_command="restore",
+        outage_duration_s=10.0,
+        recovery_timeout_s=10.0,
+    )
+
+    result = driver.run(col)
+
+    assert result.driver_error is None
+    assert result.recovery_errors == ()
+    assert result.reconnect_time_seconds == pytest.approx(0.2)
 
 
 # ---------------------------------------------------------------------------
@@ -138,21 +201,6 @@ def test_check_state_schema_no_messages():
     check = backend._check_state_schema(col)
     assert check.value is False
     assert any("No State" in e for e in check.evidence)
-
-
-def test_check_connection_valid():
-    backend = _make_backend()
-    col = _make_collector_with_data(connections=[{"connectionState": "ONLINE"}])
-    check = backend._check_connection(col)
-    assert check.check == CHECK_CONNECTION_SCHEMA_VALID
-    assert check.value is True
-
-
-def test_check_connection_no_messages():
-    backend = _make_backend()
-    col = _make_collector_with_data(connections=[])
-    check = backend._check_connection(col)
-    assert check.value is False
 
 
 def test_check_factsheet_none():
@@ -276,3 +324,17 @@ def test_main_help_exits_0():
     with pytest.raises(SystemExit) as exc_info:
         main(["--help"])
     assert exc_info.value.code == 0
+
+
+def test_main_returns_2_when_t03_command_pair_is_incomplete():
+    result = main(
+        [
+            "--manufacturer",
+            "vinrobotics_sim",
+            "--serial-number",
+            "AMR-SIM-001",
+            "--t03-break-command",
+            "docker compose stop mosquitto",
+        ]
+    )
+    assert result == 2
