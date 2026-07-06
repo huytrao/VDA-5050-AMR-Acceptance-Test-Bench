@@ -33,6 +33,7 @@ import argparse
 import json
 import logging
 import sys
+import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -76,6 +77,7 @@ from scenario_runner.gate_checks import (
 )
 
 from scenario_runner.state_message_validator import validate_state_message
+from scenario_runner.stale_order_validator import validate_stale_order_rejected
 
 
 _LOG = logging.getLogger(__name__)
@@ -88,6 +90,7 @@ _DEFAULT_SOFTWARE_VERSION = "unknown"
 _STATE_TIMEOUT_S = 20.0
 _FACTSHEET_TIMEOUT_S = 15.0
 _CONNECTION_TIMEOUT_S = 10.0
+_T07_OBSERVATION_WINDOW_S = 3.0
 
 # ---------------------------------------------------------------------------
 # Thin multi-topic MQTT collector used for T02-T07
@@ -440,17 +443,78 @@ class LiveMqttBackend(FullSuiteBackend):
         )
 
     def _check_stale_order(self, collector: _MqttCollector) -> ScenarioCheck:
-        """T07 — stale order rejection.
+        """T07 — send a stale order update and validate State does not regress."""
+        active_state = _latest_state_with_order_identity(collector.states)
+        if active_state is None:
+            return ScenarioCheck(
+                test_case=TEST_T07_STALE_ORDER_REJECTION,
+                check=CHECK_STALE_ORDER_REJECTED,
+                value=False,
+                evidence=("No active State with orderId/orderUpdateId observed before T07.",),
+            )
 
-        The current runner does not yet send an explicit stale order update.
-        Do not infer PASS from monotonic State observations.
-        """
-        _ = collector
+        order_id = active_state["orderId"]
+        last_observed_update_id = active_state["orderUpdateId"]
+        newer_update_id = max(1, last_observed_update_id + 1)
+        stale_update_id = newer_update_id - 1
+
+        try:
+            self._publish_t07_order_update(order_id, newer_update_id)
+            time.sleep(_T07_OBSERVATION_WINDOW_S)
+            stale_start_index = len(collector.states)
+            self._publish_t07_order_update(order_id, stale_update_id)
+            time.sleep(_T07_OBSERVATION_WINDOW_S)
+        except Exception as exc:  # noqa: BLE001
+            _LOG.error("T07 stale-order driver failed: %s", exc, exc_info=True)
+            return ScenarioCheck(
+                test_case=TEST_T07_STALE_ORDER_REJECTION,
+                check=CHECK_STALE_ORDER_REJECTED,
+                value=False,
+                evidence=(f"T07 stale-order driver failed: {exc}",),
+            )
+
+        result = validate_stale_order_rejected(
+            last_applied_update_id=newer_update_id,
+            stale_update_id=stale_update_id,
+            states_after_stale_resend=collector.states[stale_start_index:],
+        )
+        evidence = tuple(result.errors)
+        if result.valid:
+            evidence = (
+                f"Sent accepted orderUpdateId {newer_update_id}, then stale "
+                f"orderUpdateId {stale_update_id}; State did not regress.",
+            )
         return ScenarioCheck(
             test_case=TEST_T07_STALE_ORDER_REJECTION,
             check=CHECK_STALE_ORDER_REJECTED,
-            value=False,
-            evidence=("T07 stale order update was not sent by run_suite.",),
+            value=result.valid,
+            evidence=evidence,
+        )
+
+    def _publish_t07_order_update(self, order_id: str, order_update_id: int) -> None:
+        """Publish one single-node Order update for the T07 stale-order scenario."""
+        from scenario_runner.t01_order_schema_validity import build_t01_order
+
+        order = build_t01_order(
+            self._manufacturer,
+            self._serial_number,
+            order_id=order_id,
+        )
+        order["orderUpdateId"] = order_update_id
+        topic = build_topic(self._manufacturer, self._serial_number, "order")
+
+        client = mqtt.Client(
+            callback_api_version=mqtt.CallbackAPIVersion.VERSION2,
+            client_id=f"run_suite_t07_{uuid.uuid4().hex[:6]}",
+        )
+        client.connect(self._host, self._port)
+        publish_info = client.publish(topic, json.dumps(order))
+        publish_info.wait_for_publish()
+        client.disconnect()
+        _LOG.info(
+            "[T07] published orderId=%s orderUpdateId=%d",
+            order_id,
+            order_update_id,
         )
 
 
@@ -481,6 +545,16 @@ def _reconnect_time_check(collector: _MqttCollector) -> ScenarioCheck:
         value=reconnect_seconds,
         evidence=evidence,
     )
+
+
+def _latest_state_with_order_identity(states: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Return the latest State with a usable orderId/orderUpdateId pair."""
+    for state in reversed(states):
+        order_id = state.get("orderId")
+        order_update_id = state.get("orderUpdateId")
+        if isinstance(order_id, str) and order_id and isinstance(order_update_id, int):
+            return {"orderId": order_id, "orderUpdateId": order_update_id}
+    return None
 
 
 # ---------------------------------------------------------------------------

@@ -16,4 +16,5 @@ add a row here in the same operation.
 | BUG-006 | ros2_to_vda5050 requires paho CallbackAPIVersion unavailable in ROS Humble image | Resolved | T02/T03/T04 and live full-suite observation |
 | BUG-007 | State.orderId is always empty string during live T01 | Resolved | T01 (`VDA-ORD-001`) |
 | BUG-008 | T01 live order is schema-valid but rejected by adapter because nodePosition is missing | Resolved | T01 (`VDA-ORD-001`) |
-| BUG-009 | run_suite can falsely PASS unexercised T03/T05/T06/T07 scenarios | Confirmed | T03/T05/T06/T07/T08/T09 |
+| BUG-009 | run_suite can falsely PASS unexercised T03/T05/T06/T07 scenarios | Resolved | T03/T05/T06/T07/T08/T09 |
+| BUG-010 | ros2_to_vda5050 State cache regresses on stale Order messages | Resolved | T07 (`VDA-ORD-002`) |

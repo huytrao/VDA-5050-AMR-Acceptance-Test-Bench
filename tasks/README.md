@@ -23,6 +23,7 @@ added to the table below in the same operation (see `AGENTS.md` → Task index u
 | VDA-014 | Gate evaluator and report generator integration | Done | sprint-1 | Backlog item PB-007; wires VDA-006 and VDA-008 into one report/gate pipeline; BigQuery ledger still follow-up |
 | VDA-015 | Scenario runner gate-check exporter | Done | sprint-1 | Backlog item PB-001; emits the `robotId`/`checks` payload consumed by gate/report pipeline; live runner orchestration still follow-up |
 | VDA-016 | Full-suite live orchestration | Done | sprint-1 | Backlog item PB-001; live run executed; gate FAILs honestly for T03/T05/T06/T07 gaps instead of false PASS |
+| VDA-017 | T07 live stale-order driver | Done | sprint-1 | Backlog items PB-001/PB-004; `run_suite` now sends a newer update then stale resend and validates State does not regress |
 
 See `planning/sprints/sprint-1.md` for the remaining planned first tasks — create each task file
 when it is actually picked up.

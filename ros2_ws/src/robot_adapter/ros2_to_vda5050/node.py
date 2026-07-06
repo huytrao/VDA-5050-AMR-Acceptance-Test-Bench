@@ -95,6 +95,7 @@ class Ros2ToVda5050Node(Node):
         # is received.
         self._active_order_id: str = ""
         self._active_order_update_id: int = 0
+        self._latest_order_update_ids: dict[str, int] = {}
 
         mqtt_client_kwargs: dict[str, Any] = {
             "client_id": f"{self._identity.manufacturer}-{self._identity.serial_number}",
@@ -194,6 +195,14 @@ class Ros2ToVda5050Node(Node):
         if not isinstance(order_update_id, int):
             self.get_logger().warning("Order payload has non-integer orderUpdateId; ignoring.")
             return
+        latest_update_id = self._latest_order_update_ids.get(order_id)
+        if latest_update_id is not None and order_update_id < latest_update_id:
+            self.get_logger().warning(
+                f"Ignoring stale Order for State cache: orderId={order_id!r} "
+                f"orderUpdateId={order_update_id} latest={latest_update_id}"
+            )
+            return
+        self._latest_order_update_ids[order_id] = order_update_id
         self._active_order_id = order_id
         self._active_order_update_id = order_update_id
         self.get_logger().info(

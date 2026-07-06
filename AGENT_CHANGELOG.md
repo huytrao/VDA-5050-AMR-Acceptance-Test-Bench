@@ -6,6 +6,57 @@ full logging protocol.
 
 ---
 
+## 2026-07-06 08:05 +07:00 - Codex
+
+**Objective**: Continue the open full-suite work by implementing the T07 live stale-order driver
+and fixing the adapter-side State regression risk discovered while wiring it.
+
+**Files created**:
+- `tasks/VDA-017-t07-live-stale-order-driver.md`
+- `bug/BUG-010-ros2-state-cache-regresses-on-stale-order.md`
+
+**Files modified**:
+- `test_controller/scenario_runner/run_suite.py`
+- `test_controller/scenario_runner/tests/test_run_suite.py`
+- `test_controller/scenario_runner/README.md`
+- `ros2_ws/src/robot_adapter/ros2_to_vda5050/node.py`
+- `ros2_ws/src/robot_adapter/ros2_to_vda5050/tests/test_node_order_tracking.py`
+- `tasks/README.md`
+- `planning/sprints/sprint-1.md`
+- `planning/backlog.md`
+- `bug/README.md`
+- `AGENT_CHANGELOG.md`
+
+**What changed and why**:
+- Added VDA-017 to track live T07 stale-order injection as the next smallest full-suite gap after
+  VDA-016.
+- Changed `run_suite` so T07 publishes a newer Order update for the active order, then publishes a
+  stale resend with a lower `orderUpdateId`, and scores State messages after the stale resend with
+  `validate_stale_order_rejected()`.
+- Fixed BUG-010: `ros2_to_vda5050` now tracks the latest cached update ID per `orderId` and ignores
+  lower stale updates, preventing outgoing State from regressing after `vda5050_to_ros2` has already
+  rejected the stale command.
+- Updated backlog/sprint/task/bug indexes and scenario-runner documentation to reflect that T07 is
+  now driven by `run_suite`; T03, T05, and T06 remain open live-driver gaps.
+- Corrected `bug/README.md` for BUG-009 to match the bug file's `Resolved` status.
+
+**Important decisions/assumptions**:
+- Kept the implementation local/MQTT-focused and did not add Google Cloud wiring; this task is about
+  producing the `VDA-ORD-002` gate check from a real live driver.
+- The T07 order updates reuse the active order observed from State. If no active State identity is
+  observed, T07 fails with explicit evidence instead of inventing an order context.
+
+**Validation performed**:
+- `PYTHONPATH=test_controller;cloud;ros2_ws/src/robot_adapter python -m pytest test_controller\scenario_runner\tests\test_run_suite.py ros2_ws\src\robot_adapter\ros2_to_vda5050\tests\test_node_order_tracking.py -q` -> 27 passed.
+- `PYTHONPATH=test_controller;cloud;ros2_ws/src/robot_adapter python -m pytest test_controller\scenario_runner\tests ros2_ws\src\robot_adapter\test ros2_ws\src\robot_adapter\ros2_to_vda5050\tests -q` -> 116 passed.
+- `PYTHONPATH=test_controller;cloud;ros2_ws/src/robot_adapter python -m pytest test_controller\order_sender\tests test_controller\scenario_runner\tests cloud\local_backend\tests cloud\gate_evaluator\tests cloud\report_generator\tests cloud\telemetry_ingestor\tests ros2_ws\src\robot_adapter\test ros2_ws\src\robot_adapter\ros2_to_vda5050\tests ros2_ws\src\simulation\test -q` -> 263 passed.
+
+**Remaining work / blockers**:
+- T03 MQTT outage/recovery, T05 A -> B -> C mission completion, and T06 blocked-path/collision
+  live drivers still need implementation before the full suite can pass end to end.
+- No remote `origin/main` exists in this checkout, so this work remains local until a remote is
+  configured.
+
 ## 2026-07-06 06:08 +07:00 - Codex
 
 **Objective**: User requested a real full-suite T01-T09 orchestration run and asked to continue

@@ -31,3 +31,10 @@ artifact generator.
 See [standards/vda5050_test_coverage.md](../../standards/vda5050_test_coverage.md) for the full
 test catalog and [ADR-0003](../../adrs/ADR-0003-testing-acceptance-strategy.md) for the
 conformance-vs-mission tier split.
+
+## T07 live stale-order driver (VDA-017)
+
+`scenario_runner.run_suite` now exercises T07 by publishing a newer Order update for the active
+`orderId`, then publishing a stale resend with a lower `orderUpdateId`. The runner validates the
+State messages observed after the stale resend with `validate_stale_order_rejected()` and emits the
+`stale_order_rejected` check consumed by `VDA-ORD-002`.

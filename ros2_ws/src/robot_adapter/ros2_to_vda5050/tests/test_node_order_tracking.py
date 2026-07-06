@@ -58,6 +58,21 @@ def test_order_tracking_updates_after_valid_order_message() -> None:
     assert state["orderUpdateId"] == 3
 
 
+def test_order_tracking_ignores_stale_update_for_same_order() -> None:
+    """A stale Order must not make outgoing State regress to an older update id."""
+    published: list[dict[str, Any]] = []
+
+    node = _make_test_node(published)
+    node._on_order_message({"orderId": "order-42", "orderUpdateId": 2})
+    node._on_order_message({"orderId": "order-42", "orderUpdateId": 1})
+
+    node._publish_state()
+
+    state = published[0]
+    assert state["orderId"] == "order-42"
+    assert state["orderUpdateId"] == 2
+
+
 def test_order_tracking_updates_to_newest_order() -> None:
     """When a second Order arrives, State reflects the latest orderId."""
     published: list[dict[str, Any]] = []
@@ -208,6 +223,7 @@ def _make_test_node(published: list[dict[str, Any]]) -> Any:
     node._obstacle = ObstacleSnapshot(blocked=False)
     node._active_order_id = ""
     node._active_order_update_id = 0
+    node._latest_order_update_ids = {}
 
     # Fake logger that silently accepts all calls.
     fake_logger = MagicMock()

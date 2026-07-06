@@ -23,6 +23,7 @@ end to end.
 | VDA-014: gate evaluator and report generator integration | PB-007 | Done |
 | VDA-015: scenario runner gate-check exporter | PB-001 | Done |
 | VDA-016: full-suite live orchestration | PB-001 | Done |
+| VDA-017: T07 live stale-order driver | PB-001/PB-004 | Done |
 
 VDA-005 through VDA-013 were picked up opportunistically alongside the planned VDA-001..004 as
 independent, non-conflicting workstreams (each in its own worktree/branch; all merged to `main`

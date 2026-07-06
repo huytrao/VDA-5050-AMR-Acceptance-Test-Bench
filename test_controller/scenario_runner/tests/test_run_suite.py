@@ -28,6 +28,7 @@ from scenario_runner.gate_checks import (
 from scenario_runner.run_suite import (
     _InstrumentedBackend,
     _MqttCollector,
+    _latest_state_with_order_identity,
     _reconnect_time_check,
     main,
 )
@@ -208,7 +209,56 @@ def test_check_stale_order_no_states():
     check = backend._check_stale_order(col)
     assert check.check == CHECK_STALE_ORDER_REJECTED
     assert check.value is False
-    assert any("not sent" in e for e in check.evidence)
+    assert any("No active State" in e for e in check.evidence)
+
+
+def test_check_stale_order_sends_newer_then_stale_update(monkeypatch):
+    backend = _make_backend()
+    col = _make_collector_with_data(states=[_make_valid_state(order_update_id=0)])
+    published_updates: list[tuple[str, int]] = []
+
+    def _fake_publish(order_id: str, order_update_id: int) -> None:
+        published_updates.append((order_id, order_update_id))
+        if order_update_id == 1:
+            col.states.append(_make_valid_state(order_id=order_id, order_update_id=1))
+        else:
+            col.states.append(_make_valid_state(order_id=order_id, order_update_id=1))
+
+    monkeypatch.setattr(backend, "_publish_t07_order_update", _fake_publish)
+    monkeypatch.setattr("scenario_runner.run_suite.time.sleep", lambda _seconds: None)
+
+    check = backend._check_stale_order(col)
+
+    assert check.check == CHECK_STALE_ORDER_REJECTED
+    assert check.value is True
+    assert published_updates == [("ord-1", 1), ("ord-1", 0)]
+
+
+def test_check_stale_order_fails_when_state_regresses_after_stale(monkeypatch):
+    backend = _make_backend()
+    col = _make_collector_with_data(states=[_make_valid_state(order_update_id=0)])
+
+    def _fake_publish(order_id: str, order_update_id: int) -> None:
+        col.states.append(_make_valid_state(order_id=order_id, order_update_id=order_update_id))
+
+    monkeypatch.setattr(backend, "_publish_t07_order_update", _fake_publish)
+    monkeypatch.setattr("scenario_runner.run_suite.time.sleep", lambda _seconds: None)
+
+    check = backend._check_stale_order(col)
+
+    assert check.value is False
+    assert any("regressed" in e for e in check.evidence)
+
+
+def test_latest_state_with_order_identity_skips_empty_order_id():
+    states = [
+        _make_valid_state(order_id="", order_update_id=3),
+        _make_valid_state(order_id="ord-2", order_update_id=4),
+    ]
+    assert _latest_state_with_order_identity(states) == {
+        "orderId": "ord-2",
+        "orderUpdateId": 4,
+    }
 
 
 # ---------------------------------------------------------------------------
